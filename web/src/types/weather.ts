@@ -183,25 +183,25 @@ export interface GeminiModelOption {
 
 export const GEMINI_MODEL_OPTIONS: GeminiModelOption[] = [
   {
-    id: "gemini-4-hydrogen",
-    label: "Gemini 4 Hydrogen",
-    shortLabel: "Gemini 4 Hydro",
-    badge: "Sâu sắc nhất",
-    description: "Suy luận chuyên sâu tối đa cho Tử Vi 108 sao, Bát Tự & Tình Duyên (tự fallback nếu hết quota)"
-  },
-  {
     id: "gemini-4-neon",
     label: "Gemini 4 Neon",
     shortLabel: "Gemini 4 Neon",
-    badge: "Cân bằng",
-    description: "Thế hệ Gemini 4 tốc độ cao, luận giải chi tiết mạch lạc"
+    badge: "Sâu sắc nhất",
+    description: "Mô hình mạnh & thông minh nhất trong danh sách, suy luận chuyên sâu tối đa cho Tử Vi 108 sao, Bát Tự & Tình Duyên"
+  },
+  {
+    id: "gemini-4-hydrogen",
+    label: "Gemini 4 Hydrogen",
+    shortLabel: "Gemini 4 Hydro",
+    badge: "Nhanh • Cân bằng",
+    description: "Thế hệ Gemini 4 nhẹ và phản hồi nhanh hơn, cân bằng tốt giữa tốc độ và độ chi tiết"
   },
   {
     id: "gemini-3.8-flash",
     label: "Gemini 3.8 Flash",
     shortLabel: "Gemini 3.8 Flash",
-    badge: "Nhanh • Suy luận",
-    description: "Phản hồi nhanh với chế độ suy luận cao (High Thinking)"
+    badge: "Ổn định • Suy luận",
+    description: "Phản hồi nhanh, ổn định với chế độ suy luận cao (High Thinking)"
   },
   {
     id: "gemini-3.5-flash-lite",
@@ -215,7 +215,7 @@ export const GEMINI_MODEL_OPTIONS: GeminiModelOption[] = [
     label: "Tự động thông minh",
     shortLabel: "Tự động",
     badge: "Đề xuất",
-    description: "Ưu tiên Gemini 4 Hydrogen → 3.8 Flash → 3.5 Flash-Lite tự động"
+    description: "Ưu tiên Gemini 4 Neon → Gemini 4 Hydrogen → 3.8 Flash → 3.5 Flash-Lite tự động"
   }
 ];
 

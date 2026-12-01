@@ -14,8 +14,8 @@ const MODEL_CATALOG: Record<string, ModelCandidate> = {
 };
 
 const DEFAULT_FALLBACK_ORDER: string[] = [
-  "gemini-4-hydrogen",
   "gemini-4-neon",
+  "gemini-4-hydrogen",
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite"
