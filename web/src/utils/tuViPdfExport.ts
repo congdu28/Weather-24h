@@ -168,15 +168,24 @@ export type TuViPdfFontScale = "normal" | "large" | "xlarge";
  * Vẽ toàn bộ Lá Số Tử Vi 12 Cung + Thiên Bàn sắc nét 200 DPI trên Canvas A4 và tải file .pdf trực tiếp
  * Đồng bộ kích thước chữ theo tùy chọn Vừa / Lớn / Rất lớn trên web.
  */
-export function exportTuViChartToPdf(
+export async function exportTuViChartToPdf(
   chart: TuViChartResult,
   focusChi?: number,
   fontScale: TuViPdfFontScale = "large"
-): void {
+): Promise<void> {
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
+  // Chờ font web (Google Sans / Plus Jakarta Sans) tải xong để PDF dùng đúng font đẹp như trên web
+  try {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+  } catch {
+    // ignore
+  }
+
   // Hệ số cỡ chữ theo nút chọn trên web (mặc định "large" to rõ chuẩn đọc A4)
-  const scale = fontScale === "xlarge" ? 1.18 : fontScale === "large" ? 1.08 : 0.96;
+  const scale = fontScale === "xlarge" ? 1.15 : fontScale === "large" ? 1.06 : 0.96;
   const sz = (base: number) => Math.round(base * scale);
 
   // Khổ A4 dọc chuẩn 200 DPI (tỷ lệ 1 : 1.414)
@@ -188,7 +197,7 @@ export function exportTuViChartToPdf(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  const SANS = '"Google Sans", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const SERIF = 'Georgia, "Times New Roman", serif';
 
   // Nền trắng trang A4
@@ -382,8 +391,8 @@ export function exportTuViChartToPdf(
     const [col, row] = GRID_RC_BY_CHI[p.chiIndex];
     const x = sheetX + col * cellW;
     const y = sheetY + row * cellH;
-    const padX = 12;
-    const padTop = 10;
+    const padX = 14;
+    const padTop = 20;
 
     // Viền ô cung
     ctx.strokeStyle = "#1e293b";
@@ -419,32 +428,32 @@ export function exportTuViChartToPdf(
     ctx.fillText(`Th.${p.nguyetHanMonth}`, x + cellW - padX, y + padTop + metaFont + 3);
 
     // Chính tinh (căn giữa)
-    let curY = y + padTop + metaFont + metaSubFont + 12;
+    let curY = y + padTop + metaFont + metaSubFont + 10;
     ctx.textAlign = "center";
     if (p.chinhTinh.length > 0) {
       for (const s of p.chinhTinh) {
         ctx.fillStyle = elementHex(s.element);
         ctx.font = `900 ${chinhFont}px ${SANS}`;
         const txt = `${s.polarity || ""}${s.name.toUpperCase()} (${s.brightness || "B"})`;
-        ctx.fillText(fitText(ctx, txt, cellW - 20), x + cellW / 2, curY);
-        curY += chinhFont + 6;
+        ctx.fillText(fitText(ctx, txt, cellW - 22), x + cellW / 2, curY);
+        curY += chinhFont + 5;
       }
     } else {
       ctx.fillStyle = "#94a3b8";
       ctx.font = `italic ${metaSubFont}px ${SANS}`;
       ctx.fillText("(Vô Chính Diệu)", x + cellW / 2, curY);
-      curY += metaSubFont + 8;
+      curY += metaSubFont + 6;
     }
 
     // 2 Cột Phụ Tinh (Cát tinh trái | Sát tinh phải) — tự động co giãn vừa khít nhưng ưu tiên cỡ chữ lớn theo fontScale
     curY += 6;
-    const footerY = y + cellH - tsFont - 16;
-    const availH = Math.max(120, footerY - curY - 4);
+    const footerY = y + cellH - tsFont - 24;
+    const availH = Math.max(110, footerY - curY - 4);
     const maxLines = Math.max(p.catTinh.length, p.satTinh.length, 1);
-    const idealLineH = Math.round(targetStarFont * 1.26);
-    const lineH = Math.min(idealLineH, Math.max(21, Math.floor(availH / maxLines)));
-    const starFontSize = Math.min(targetStarFont, Math.max(18, Math.round(lineH * 0.84)));
-    const colW = (cellW - padX * 2 - 8) / 2;
+    const idealLineH = Math.round(targetStarFont * 1.24);
+    const lineH = Math.min(idealLineH, Math.max(20, Math.floor(availH / maxLines)));
+    const starFontSize = Math.min(targetStarFont, Math.max(17.5, Math.round(lineH * 0.84)));
+    const colW = (cellW - padX * 2 - 10) / 2;
 
     const drawCol = (stars: TuViStar[], startX: number) => {
       let syLine = curY;
@@ -460,11 +469,11 @@ export function exportTuViChartToPdf(
     };
 
     drawCol(p.catTinh, x + padX);
-    drawCol(p.satTinh, x + padX + colW + 8);
+    drawCol(p.satTinh, x + padX + colW + 10);
 
-    // Hàng cuối: ĐV | Tràng Sinh | LN
+    // Hàng cuối: ĐV | Tràng Sinh | LN (chừa đủ khoảng trống phía dưới để Tuần/Triệt trên đường kẻ không bao giờ đè chữ)
     ctx.textBaseline = "bottom";
-    const footBottom = y + cellH - 10;
+    const footBottom = y + cellH - 18;
     ctx.fillStyle = "#1e293b";
     ctx.font = `600 ${footFont}px ${SANS}`;
     ctx.textAlign = "left";
@@ -485,30 +494,57 @@ export function exportTuViChartToPdf(
     drawPalace(p);
   }
 
-  // Vẽ nhãn Tuần / Triệt nổi trên viền sau cùng để không bị đè
-  for (const p of chart.palaces) {
-    if (!p.tuan && !p.triet) continue;
-    const [col, row] = GRID_RC_BY_CHI[p.chiIndex];
-    const x = sheetX + col * cellW;
-    const y = sheetY + row * cellH;
-    const labels = [p.tuan ? "Tuần" : "", p.triet ? "Triệt" : ""].filter(Boolean);
-    const totalW = labels.length * 76 + (labels.length - 1) * 6;
-    let bx = x + cellW / 2 - totalW / 2;
-    const by = y + cellH - 14;
+  // Vẽ ĐÚNG 1 nhãn Tuần và 1 nhãn Triệt nằm chính giữa đường biên chung của cặp cung (chuẩn Tử Vi cổ truyền, không đè chữ)
+  const drawPairBadge = (pair: [number, number], label: string, offsetY = 0) => {
+    const p1 = GRID_RC_BY_CHI[pair[0]];
+    const p2 = GRID_RC_BY_CHI[pair[1]];
+    if (!p1 || !p2) return;
 
-    for (const lb of labels) {
-      ctx.fillStyle = "#020617";
-      ctx.fillRect(bx, by, 76, 28);
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(bx, by, 76, 28);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `900 18px ${SANS}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(lb, bx + 38, by + 15);
-      bx += 82;
+    const [c1, r1] = p1;
+    const [c2, r2] = p2;
+    let centerX = 0;
+    let centerY = 0;
+
+    if (c1 === c2) {
+      // Hai cung nằm dọc kề nhau (VD: Dần-Mão, Thìn-Tỵ, Thân-Dậu, Tuất-Hợi) -> nằm ngay trên đường kẻ ngang chung
+      const sharedRow = Math.max(r1, r2);
+      centerX = sheetX + (c1 + 0.5) * cellW;
+      centerY = sheetY + sharedRow * cellH + offsetY;
+    } else if (r1 === r2) {
+      // Hai cung nằm ngang kề nhau (VD: Tý-Sửu, Ngọ-Mùi) -> nằm ngay trên đường kẻ dọc chung
+      const sharedCol = Math.max(c1, c2);
+      centerX = sheetX + sharedCol * cellW;
+      centerY = sheetY + (r1 + 0.5) * cellH + offsetY;
+    } else {
+      return;
     }
+
+    const bw = label.length > 6 ? 128 : 82;
+    const bh = 26;
+    const bx = centerX - bw / 2;
+    const by = centerY - bh / 2;
+
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 17px ${SANS}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, centerX, centerY + 1);
+  };
+
+  const samePair =
+    (chart.tuanPair[0] === chart.trietPair[0] && chart.tuanPair[1] === chart.trietPair[1]) ||
+    (chart.tuanPair[0] === chart.trietPair[1] && chart.tuanPair[1] === chart.trietPair[0]);
+
+  if (samePair) {
+    drawPairBadge(chart.tuanPair, "Tuần - Triệt", 0);
+  } else {
+    drawPairBadge(chart.tuanPair, "Tuần", 0);
+    drawPairBadge(chart.trietPair, "Triệt", 0);
   }
 
   // 5. Thanh chú giải đáy Lá Số

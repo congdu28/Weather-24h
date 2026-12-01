@@ -112,7 +112,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
     setIsExportingPdf(true);
     try {
       const { exportTuViChartToPdf } = await import("../utils/tuViPdfExport");
-      exportTuViChartToPdf(chart, selectedChi, fontScale);
+      await exportTuViChartToPdf(chart, selectedChi, fontScale);
     } finally {
       setTimeout(() => setIsExportingPdf(false), 500);
     }
@@ -424,16 +424,16 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
           <span className={`font-semibold text-right truncate ${footerColor}`}>{palace.luuNienPalaceShort}</span>
         </div>
 
-        {/* Nhãn Tuần / Triệt phong cách hộp đen chữ trắng cổ điển */}
+        {/* Nhãn Tuần / Triệt gọn gàng ngay trên hàng cuối để không bao giờ đè chữ Tràng Sinh hay Tên Cung dưới */}
         {(palace.tuan || palace.triet) && (
-          <div className="absolute -bottom-[9px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 pointer-events-none">
+          <div className="mt-1.5 flex items-center justify-center gap-1 pointer-events-none">
             {palace.tuan && (
-              <span className="px-2 py-[1px] bg-slate-950 text-white text-[9.5px] font-black tracking-wide border border-white/40 shadow-xs">
+              <span className="px-2 py-[1px] bg-slate-950 text-white text-[9.5px] font-black tracking-wide rounded-[2px]">
                 Tuần
               </span>
             )}
             {palace.triet && (
-              <span className="px-2 py-[1px] bg-slate-950 text-white text-[9.5px] font-black tracking-wide border border-white/40 shadow-xs">
+              <span className="px-2 py-[1px] bg-slate-950 text-white text-[9.5px] font-black tracking-wide rounded-[2px]">
                 Triệt
               </span>
             )}
