@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Compass, Crown, Loader2, Printer, RefreshCw, ScrollText, Sparkles, Sun, Moon, UserCheck } from "lucide-react";
+import { Compass, Crown, Download, Loader2, RefreshCw, ScrollText, Sparkles, Sun, Moon, Type, UserCheck } from "lucide-react";
 import { BIRTH_HOUR_OPTIONS, FiveElement, UserBirthProfile } from "../utils/lunarAlmanac";
 import {
   TuViChartResult,
@@ -104,6 +104,64 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
   const [selectedChi, setSelectedChi] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [classicPaper, setClassicPaper] = useState<boolean>(true);
+  const [fontScale, setFontScale] = useState<"normal" | "large" | "xlarge">("large");
+  const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
+
+  const handleDownloadPdf = async () => {
+    if (!chart) return;
+    setIsExportingPdf(true);
+    try {
+      const { exportTuViChartToPdf } = await import("../utils/tuViPdfExport");
+      exportTuViChartToPdf(chart, selectedChi);
+    } finally {
+      setTimeout(() => setIsExportingPdf(false), 500);
+    }
+  };
+
+  // Bộ kích cỡ chữ theo mức người dùng chọn (mặc định "large" to rõ dễ đọc)
+  const fs = useMemo(() => {
+    if (fontScale === "normal") {
+      return {
+        cellMinH: "min-h-[225px] sm:min-h-[245px]",
+        meta: "text-[11.5px]",
+        metaSub: "text-[10.5px]",
+        palaceTitle: "text-[12px] sm:text-[12.5px]",
+        chinh: "text-[12.5px] sm:text-[13px]",
+        star: "text-[11.5px] leading-[1.4]",
+        footer: "text-[10.5px]",
+        centerInfo: "text-[12.5px] sm:text-[13px]",
+        centerTitle: "text-2xl sm:text-3xl",
+        legend: "text-[11.5px]"
+      };
+    }
+    if (fontScale === "xlarge") {
+      return {
+        cellMinH: "min-h-[280px] sm:min-h-[305px]",
+        meta: "text-[13px]",
+        metaSub: "text-[12px]",
+        palaceTitle: "text-[13.5px] sm:text-[14.5px]",
+        chinh: "text-[14.5px] sm:text-[15px]",
+        star: "text-[13.5px] leading-[1.45]",
+        footer: "text-[12px]",
+        centerInfo: "text-[14px] sm:text-[15px]",
+        centerTitle: "text-3xl sm:text-4xl",
+        legend: "text-[12.5px]"
+      };
+    }
+    // "large" (mặc định)
+    return {
+      cellMinH: "min-h-[250px] sm:min-h-[275px]",
+      meta: "text-[12px]",
+      metaSub: "text-[11px]",
+      palaceTitle: "text-[12.5px] sm:text-[13.5px]",
+      chinh: "text-[13.5px] sm:text-[14px]",
+      star: "text-[12.5px] leading-[1.42]",
+      footer: "text-[11.5px]",
+      centerInfo: "text-[13px] sm:text-[14px]",
+      centerTitle: "text-3xl sm:text-[34px]",
+      legend: "text-[12px]"
+    };
+  }, [fontScale]);
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [statusText, setStatusText] = useState<string>("");
@@ -227,7 +285,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
     return (
       <div
         key={`${star.name}-${idx}`}
-        className={`text-[11px] leading-[1.35] truncate ${colorClass} ${weightClass}`}
+        className={`${fs.star} truncate ${colorClass} ${weightClass}`}
         title={`${star.name}${suffix}${star.tuHoaTag ? ` • ${star.tuHoaTag}` : ""}`}
       >
         {star.name}
@@ -280,17 +338,17 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
             setSelectedChi(palace.chiIndex);
           }
         }}
-        className={`relative text-left border ${borderStyle} p-2 flex flex-col justify-between min-h-[215px] sm:min-h-[235px] cursor-pointer transition-colors ${GRID_POSITION_BY_CHI[palace.chiIndex]} ${cellBg}`}
+        className={`relative text-left border ${borderStyle} p-2.5 flex flex-col justify-between ${fs.cellMinH} cursor-pointer transition-colors ${GRID_POSITION_BY_CHI[palace.chiIndex]} ${cellBg}`}
       >
         {/* Hàng trên: Can Chi + Ngũ hành | Tên Cung | Đại Vận + Tháng lưu niên */}
         <div>
           <div className="grid grid-cols-[auto_1fr_auto] items-start gap-1">
             {/* Trái: Can Chi & +/- Ngũ Hành */}
             <div className="leading-tight">
-              <div className={`text-[11px] font-bold ${classicPaper ? "text-slate-900" : "text-slate-100"}`}>
+              <div className={`${fs.meta} font-bold ${classicPaper ? "text-slate-900" : "text-slate-100"}`}>
                 {palace.palaceCanShort}
               </div>
-              <div className={`text-[10px] font-semibold ${metaMuted}`}>
+              <div className={`${fs.metaSub} font-semibold ${metaMuted}`}>
                 {palace.palacePolarity}
                 {palace.palaceElement === FiveElement.KIM
                   ? "Kim"
@@ -306,7 +364,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
 
             {/* Giữa: Tên Cung (có <THÂN> nếu An Thân) */}
             <div className="text-center leading-tight px-0.5">
-              <div className={`text-[11px] sm:text-xs font-black uppercase tracking-tight ${palaceTitleColor}`}>
+              <div className={`${fs.palaceTitle} font-black uppercase tracking-tight ${palaceTitleColor}`}>
                 {palace.palaceName}
                 {palace.isThan ? "<THÂN>" : ""}
               </div>
@@ -314,29 +372,29 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
 
             {/* Phải: Tuổi Đại Vận + Nguyệt Hạn */}
             <div className="text-right leading-tight">
-              <div className={`text-[11px] font-bold ${classicPaper ? "text-slate-900" : "text-slate-100"}`}>
+              <div className={`${fs.meta} font-bold ${classicPaper ? "text-slate-900" : "text-slate-100"}`}>
                 {palace.daiVanStart}
               </div>
-              <div className={`text-[10px] font-semibold ${metaMuted}`}>
+              <div className={`${fs.metaSub} font-semibold ${metaMuted}`}>
                 Th.{palace.nguyetHanMonth}
               </div>
             </div>
           </div>
 
           {/* 14 Chính Tinh — căn giữa, in hoa, dấu +/-, độ sáng (M/V/Đ/B/H), màu Ngũ Hành */}
-          <div className={`mt-1 mb-1.5 text-center transition-opacity duration-300 ${showStars ? "opacity-100" : "opacity-0"}`}>
+          <div className={`mt-1.5 mb-2 text-center transition-opacity duration-300 ${showStars ? "opacity-100" : "opacity-0"}`}>
             {palace.chinhTinh.length > 0 ? (
               palace.chinhTinh.map((s) => (
                 <div
                   key={s.name}
-                  className={`text-[11.5px] sm:text-[12px] font-black uppercase tracking-tight leading-snug ${getElementTextColor(s.element, classicPaper)}`}
+                  className={`${fs.chinh} font-black uppercase tracking-tight leading-snug ${getElementTextColor(s.element, classicPaper)}`}
                 >
                   {s.polarity || ""}
                   {s.name} ({s.brightness || "B"})
                 </div>
               ))
             ) : (
-              <div className={`text-[10px] italic ${classicPaper ? "text-slate-400" : "text-slate-500"}`}>
+              <div className={`${fs.metaSub} italic ${classicPaper ? "text-slate-400" : "text-slate-500"}`}>
                 (Vô Chính Diệu)
               </div>
             )}
@@ -344,21 +402,21 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
 
           {/* 2 Cột Phụ Tinh: Trái (Cát Tinh) | Phải (Sát/Bại Tinh) */}
           <div
-            className={`grid grid-cols-2 gap-x-1.5 transition-opacity duration-500 ${
+            className={`grid grid-cols-2 gap-x-2 transition-opacity duration-500 ${
               showStars ? "opacity-100" : "opacity-0"
             }`}
           >
-            <div className="space-y-[1px] min-w-0">
+            <div className="space-y-[1.5px] min-w-0">
               {palace.catTinh.map((s, idx) => renderStarItem(s, idx))}
             </div>
-            <div className="space-y-[1px] min-w-0">
+            <div className="space-y-[1.5px] min-w-0">
               {palace.satTinh.map((s, idx) => renderStarItem(s, idx))}
             </div>
           </div>
         </div>
 
         {/* Hàng cuối: ĐV.Cung | Vòng Tràng Sinh | LN.Cung */}
-        <div className="mt-2 pt-1 flex items-end justify-between gap-1 text-[10px] leading-none">
+        <div className={`mt-2.5 pt-1 flex items-end justify-between gap-1 ${fs.footer} leading-none`}>
           <span className={`font-semibold truncate ${footerColor}`}>{palace.daiVanPalaceShort}</span>
           <span className={`font-bold text-center truncate ${classicPaper ? "text-slate-900" : "text-white"}`}>
             {palace.trangSinh}
@@ -595,6 +653,40 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
 
             {chart && (
               <>
+                {/* Chọn cỡ chữ trong lá số */}
+                <div
+                  className={`inline-flex items-center rounded-xl border p-0.5 text-[11px] font-bold ${
+                    isDarkTheme
+                      ? "bg-white/5 border-white/15 text-slate-200"
+                      : "bg-slate-100 border-slate-200 text-slate-700"
+                  }`}
+                  title="Tùy chỉnh cỡ chữ trong lá số"
+                >
+                  <Type className="w-3.5 h-3.5 mx-1.5 opacity-70" />
+                  {(
+                    [
+                      { id: "normal", label: "Vừa" },
+                      { id: "large", label: "Lớn" },
+                      { id: "xlarge", label: "Rất lớn" }
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFontScale(opt.id)}
+                      className={`px-2 py-1.5 rounded-lg transition-all ${
+                        fontScale === opt.id
+                          ? "bg-amber-500 text-slate-950 shadow-xs"
+                          : isDarkTheme
+                          ? "hover:bg-white/10"
+                          : "hover:bg-slate-200"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setClassicPaper((v) => !v)}
@@ -610,16 +702,13 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  title="In hoặc lưu lá số dạng PDF"
-                  className={`px-3 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all ${
-                    isDarkTheme
-                      ? "bg-white/10 border-white/15 text-slate-200 hover:bg-white/15"
-                      : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
-                  }`}
+                  onClick={handleDownloadPdf}
+                  disabled={isExportingPdf}
+                  title="Xuất lá số Tử Vi chuẩn 1 trang A4 (chọn Lưu dưới dạng PDF)"
+                  className="px-3.5 py-2.5 rounded-xl text-xs font-black border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 flex items-center gap-1.5 transition-all disabled:opacity-60"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  In / PDF
+                  {isExportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  Tải PDF
                 </button>
               </>
             )}
@@ -717,7 +806,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
                     weather-24h.vercel.app
                   </div>
                   <h3
-                    className={`mt-1.5 text-2xl sm:text-3xl font-black tracking-tight italic ${
+                    className={`mt-1.5 ${fs.centerTitle} font-black tracking-tight italic ${
                       classicPaper ? "text-slate-900" : "text-amber-300"
                     }`}
                     style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
@@ -727,7 +816,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
                 </div>
 
                 {/* Bảng thông tin đương số 3 cột gọn gàng */}
-                <div className="grid grid-cols-[92px_1fr_auto] gap-x-2.5 gap-y-1 text-[11.5px] sm:text-xs max-w-[360px] mx-auto">
+                <div className={`grid grid-cols-[102px_1fr_auto] gap-x-2.5 gap-y-1.5 ${fs.centerInfo} max-w-[400px] mx-auto`}>
                   <span className="font-bold">Họ tên:</span>
                   <span className="col-span-2 font-black truncate">{chart.displayName}</span>
 
@@ -807,7 +896,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
 
           {/* Thanh chú giải độ sáng & Ngũ Hành giống ảnh mẫu */}
           <div
-            className={`px-3 py-2 border-t flex flex-wrap items-center justify-between gap-2 text-[11px] ${
+            className={`px-3.5 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 ${fs.legend} ${
               classicPaper
                 ? "bg-[#f4f1e6] border-slate-800/80 text-slate-800"
                 : "bg-slate-900 border-white/20 text-slate-200"
