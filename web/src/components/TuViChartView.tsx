@@ -704,7 +704,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
                   type="button"
                   onClick={handleDownloadPdf}
                   disabled={isExportingPdf}
-                  title="Xuất lá số Tử Vi chuẩn 1 trang A4 (chọn Lưu dưới dạng PDF)"
+                  title="Tải trực tiếp file PDF lá số Tử Vi chuẩn A4"
                   className="px-3.5 py-2.5 rounded-xl text-xs font-black border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 flex items-center gap-1.5 transition-all disabled:opacity-60"
                 >
                   {isExportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
