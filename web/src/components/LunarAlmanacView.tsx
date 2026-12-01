@@ -452,270 +452,282 @@ export default function LunarAlmanacView({ isDarkTheme = true, dailyForecast, ge
   };
 
   return (
-    <div className="space-y-6">
-      {/* Banner Bản Mệnh Gia Chủ & Nhập Năm Sinh */}
+    <div className="space-y-5">
+      {/* KHU VỰC ĐIỀU KHIỂN THỐNG NHẤT: HỒ SƠ GIA CHỦ + PHÂN NHÓM CHỨC NĂNG KHOA HỌC */}
       <div
-        className={`p-4 sm:p-5 rounded-3xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 backdrop-blur-xl transition-all ${
-          profile
-            ? isDarkTheme
-              ? "bg-gradient-to-r from-amber-500/15 via-slate-900 to-amber-950/25 border-amber-500/35 text-white shadow-lg"
-              : "bg-gradient-to-r from-amber-50 via-white to-orange-50/80 border-amber-200 text-slate-900 shadow-sm"
-            : isDarkTheme
-            ? "bg-slate-900/60 border-amber-500/25 text-white shadow-md"
-            : "bg-amber-50/70 border-amber-200/90 text-slate-900 shadow-sm"
+        className={`rounded-3xl border backdrop-blur-xl overflow-hidden transition-all ${
+          isDarkTheme
+            ? "bg-slate-900/75 border-white/12 text-white shadow-xl"
+            : "bg-white/90 border-slate-200/90 text-slate-900 shadow-md"
         }`}
       >
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black text-lg shadow-md shrink-0">
-            {profile ? "👤" : "🔮"}
-          </div>
-          <div>
-            {detailedFortune ? (
-              <>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm sm:text-base font-black">
-                    {detailedFortune.profile.gender === "male" ? "👨 Nam mạng" : "👩 Nữ mạng"} • Tuổi {detailedFortune.personalProfile.canChi} ({detailedFortune.personalProfile.birthYear})
-                  </span>
-                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                    isDarkTheme
-                      ? "bg-amber-500/25 text-amber-200 border-amber-400/50"
-                      : "bg-amber-500/20 text-amber-800 border-amber-400/40"
-                  }`}>
-                    Mệnh {elementLabel(detailedFortune.personalProfile.element)} • {detailedFortune.personalProfile.napAm}
-                  </span>
-                  {detailedFortune.birthHourFortune.hasBirthHour && (
-                    <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                      isDarkTheme
-                        ? "bg-purple-500/25 text-purple-200 border-purple-400/50"
-                        : "bg-purple-500/15 text-purple-800 border-purple-400/40"
-                    }`}>
-                      ⏰ Giờ {detailedFortune.birthHourFortune.hourChi} ({detailedFortune.birthHourFortune.hourCanChi})
+        {/* Hàng 1: Hồ sơ gia chủ gọn gàng + Nút nổi bật Lập Lá Số Tử Vi */}
+        <div
+          className={`px-4 sm:px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b ${
+            isDarkTheme
+              ? "bg-gradient-to-r from-amber-500/12 via-slate-900/80 to-orange-500/10 border-white/10"
+              : "bg-gradient-to-r from-amber-50/90 via-white to-orange-50/70 border-slate-200/80"
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black text-base shadow-sm shrink-0">
+              {profile ? "👤" : "🔮"}
+            </div>
+            <div className="min-w-0">
+              {detailedFortune ? (
+                <>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-black truncate">
+                      {detailedFortune.profile.gender === "male" ? "Nam mạng" : "Nữ mạng"} • {detailedFortune.personalProfile.canChi} ({detailedFortune.personalProfile.birthYear})
                     </span>
-                  )}
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
-                    isDarkTheme
-                      ? "bg-indigo-500/25 text-indigo-200 border-indigo-400/50"
-                      : "bg-indigo-500/15 text-indigo-700 border-indigo-400/30"
-                  }`}>
-                    {detailedFortune.westernZodiac.symbol} {detailedFortune.westernZodiac.name}
-                  </span>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
-                    isDarkTheme
-                      ? "bg-emerald-500/25 text-emerald-200 border-emerald-400/50"
-                      : "bg-emerald-500/15 text-emerald-700 border-emerald-400/30"
-                  }`}>
-                    Số {detailedFortune.numerology.lifePathNumber}
-                  </span>
-                </div>
-                <p className={`text-xs mt-1 font-medium ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
-                  Cung phi: <strong className={isDarkTheme ? "text-emerald-300 font-bold" : "text-emerald-700 font-bold"}>{detailedFortune.cungPhi}</strong> ({detailedFortune.cungPhiGroup}) • Tam hợp: <strong className={isDarkTheme ? "text-emerald-300 font-bold" : "text-emerald-700 font-bold"}>{detailedFortune.personalProfile.tamHop.join(", ")}</strong> • Kỵ xung: <strong className="text-rose-400 font-bold">{detailedFortune.personalProfile.tuHanhXung[0]}</strong>
-                </p>
-              </>
-            ) : profile ? (
-              <>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm sm:text-base font-black">
-                    Tuổi {profile.canChi} ({profile.birthYear})
-                  </span>
-                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                    isDarkTheme
-                      ? "bg-amber-500/25 text-amber-200 border-amber-400/50"
-                      : "bg-amber-500/20 text-amber-800 border-amber-400/40"
-                  }`}>
-                    Mệnh {elementLabel(profile.element)} • {profile.napAm}
-                  </span>
-                  <span className={`text-xs font-semibold ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
-                    {profile.yinYangLabel}
-                  </span>
-                </div>
-                <p className={`text-xs mt-1 font-medium ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
-                  Cung phi: <strong className={isDarkTheme ? "text-emerald-300 font-bold" : "text-emerald-700 font-bold"}>{profile.cungMenh.menhNam}</strong> (Nam) / <strong className={isDarkTheme ? "text-emerald-300 font-bold" : "text-emerald-700 font-bold"}>{profile.cungMenh.menhNu}</strong> (Nữ) • Tam hợp: <strong className={isDarkTheme ? "text-emerald-300 font-bold" : "text-emerald-700 font-bold"}>{profile.tamHop.join(", ")}</strong> • Kỵ xung: <strong className="text-rose-400 font-bold">{profile.tuHanhXung[0]}</strong>
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="text-sm font-black flex items-center gap-2">
-                  <span>Chưa thiết lập giờ, ngày, tháng, năm sinh & giới tính</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                    isDarkTheme ? "bg-amber-500/30 text-amber-200 border border-amber-400/40" : "bg-amber-500/20 text-amber-800"
-                  }`}>
-                    Luận giải bằng AI
-                  </span>
-                </div>
-                <p className={`text-xs mt-1 font-medium ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
-                  Nhập giới tính, giờ sinh, ngày tháng năm sinh để nhận luận giải chi tiết bằng AI về vận mệnh, tử vi trọn đời và phong thủy!
-                </p>
-              </>
-            )}
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                        isDarkTheme
+                          ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+                          : "bg-amber-100/90 text-amber-900 border-amber-300/80"
+                      }`}
+                    >
+                      Mệnh {elementLabel(detailedFortune.personalProfile.element)} • {detailedFortune.personalProfile.napAm}
+                    </span>
+                    {detailedFortune.birthHourFortune.hasBirthHour && (
+                      <span
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                          isDarkTheme
+                            ? "bg-purple-500/20 text-purple-200 border-purple-400/40"
+                            : "bg-purple-50 text-purple-800 border-purple-200"
+                        }`}
+                      >
+                        Giờ {detailedFortune.birthHourFortune.hourChi}
+                      </span>
+                    )}
+                  </div>
+                  <p className={`text-[11.5px] mt-0.5 truncate ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
+                    Cung phi <strong className={isDarkTheme ? "text-emerald-300" : "text-emerald-700"}>{detailedFortune.cungPhi}</strong> ({detailedFortune.cungPhiGroup}) • Tam hợp {detailedFortune.personalProfile.tamHop.join(", ")} • Kỵ {detailedFortune.personalProfile.tuHanhXung[0]}
+                  </p>
+                </>
+              ) : profile ? (
+                <>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-black">
+                      Tuổi {profile.canChi} ({profile.birthYear})
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                        isDarkTheme
+                          ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+                          : "bg-amber-100/90 text-amber-900 border-amber-300/80"
+                      }`}
+                    >
+                      Mệnh {elementLabel(profile.element)} • {profile.napAm}
+                    </span>
+                  </div>
+                  <p className={`text-[11.5px] mt-0.5 truncate ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
+                    Tam hợp {profile.tamHop.join(", ")} • Kỵ xung {profile.tuHanhXung[0]}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="text-sm font-black">Thiết lập hồ sơ ngày giờ sinh</div>
+                  <p className={`text-[11.5px] ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
+                    Cá nhân hóa xem ngày tốt xấu, đối chiếu phong thủy và lập Lá Số Tử Vi chuẩn xác
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+            <button
+              type="button"
+              onClick={openProfileModal}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                isDarkTheme
+                  ? "bg-white/10 border-white/15 text-slate-100 hover:bg-white/15"
+                  : "bg-white border-slate-300 text-slate-800 hover:bg-slate-100"
+              }`}
+            >
+              {detailedFortune ? "Đổi ngày sinh" : profile ? `Đổi tuổi (${profile.birthYear})` : "Nhập ngày sinh"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab("tuvi")}
+              className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-md ${
+                activeSubTab === "tuvi"
+                  ? "bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white ring-2 ring-amber-400/60"
+                  : "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-amber-500/25"
+              }`}
+            >
+              <Crown className="w-4 h-4" />
+              <span>Lập Lá Số Tử Vi</span>
+              <span
+                className={`text-[9.5px] px-1.5 py-0.5 rounded-md font-extrabold ${
+                  activeSubTab === "tuvi"
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-950/15 text-slate-950"
+                }`}
+              >
+                108 sao
+              </span>
+            </button>
           </div>
         </div>
 
-        <button
-          onClick={openProfileModal}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm shrink-0 self-end sm:self-center ${
-            profile
-              ? "bg-amber-500 hover:bg-amber-600 text-slate-950"
-              : "bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950"
-          }`}
-        >
-          {detailedFortune ? "Đổi giờ & ngày sinh" : profile ? `Đổi tuổi (${profile.birthYear})` : "Nhập giờ & ngày sinh ›"}
-        </button>
-      </div>
+        {/* Hàng 2: 2 nhóm chức năng rõ ràng — Tra cứu Lịch | Tử Vi & Huyền Học */}
+        <div className="px-3.5 sm:px-5 py-3 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-center">
+          {/* Nhóm 1: Tra Cứu Lịch Vạn Niên */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={`text-[10px] font-extrabold uppercase tracking-wider mr-1 hidden sm:inline ${
+                isDarkTheme ? "text-slate-400" : "text-slate-500"
+              }`}
+            >
+              Lịch:
+            </span>
+            {(
+              [
+                { id: "day", label: "Lịch Ngày", icon: Calendar },
+                { id: "month", label: "Lịch Tháng", icon: CalendarDays },
+                { id: "good_days", label: "Tìm Ngày Tốt", icon: Filter },
+                { id: "converter", label: "Đổi Âm ↔ Dương", icon: ArrowRightLeft }
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveSubTab(tab.id);
+                    if (tab.id === "good_days") handleFindGoodDays();
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                    isActive
+                      ? "bg-amber-500 text-slate-950 shadow-sm font-black"
+                      : isDarkTheme
+                      ? "text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10"
+                      : "text-slate-700 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Sub Tabs */}
-      <div
-        className={`flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border backdrop-blur-xl ${
-          isDarkTheme ? "bg-slate-900/80 border-white/15" : "bg-white/80 border-slate-200 shadow-sm"
-        }`}
-      >
-        <button
-          onClick={() => setActiveSubTab("day")}
-          className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "day"
-              ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 font-black"
-              : isDarkTheme
-              ? "text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 font-bold"
-              : "text-slate-700 hover:text-slate-950 bg-slate-100/90 hover:bg-slate-200 border border-slate-200/90 font-bold"
-          }`}
-        >
-          <Calendar className="w-4 h-4" />
-          Lịch Ngày Chi Tiết
-        </button>
-        <button
-          onClick={() => setActiveSubTab("month")}
-          className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "month"
-              ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 font-black"
-              : isDarkTheme
-              ? "text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 font-bold"
-              : "text-slate-700 hover:text-slate-950 bg-slate-100/90 hover:bg-slate-200 border border-slate-200/90 font-bold"
-          }`}
-        >
-          <CalendarDays className="w-4 h-4" />
-          Lịch Tháng Âm - Dương
-        </button>
-        <button
-          onClick={() => {
-            setActiveSubTab("good_days");
-            handleFindGoodDays();
-          }}
-          className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "good_days"
-              ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 font-black"
-              : isDarkTheme
-              ? "text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 font-bold"
-              : "text-slate-700 hover:text-slate-950 bg-slate-100/90 hover:bg-slate-200 border border-slate-200/90 font-bold"
-          }`}
-        >
-          <Filter className="w-4 h-4" />
-          Tìm Ngày Tốt
-        </button>
-        <button
-          onClick={() => {
-            setActiveSubTab("fortune");
-            setShowFortunePromptBanner(true);
-          }}
-          className={`flex-1 min-w-[125px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "fortune"
-              ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 font-black"
-              : isDarkTheme
-              ? "text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 font-bold"
-              : "text-slate-700 hover:text-slate-950 bg-slate-100/90 hover:bg-slate-200 border border-slate-200/90 font-bold"
-          }`}
-        >
-          <Sparkles className="w-4 h-4 text-amber-500" />
-          Bói Tử Vi & Vận Mệnh
-        </button>
-        <button
-          onClick={() => setActiveSubTab("tuvi")}
-          className={`flex-1 min-w-[115px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "tuvi"
-              ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 font-black"
-              : isDarkTheme
-              ? "text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 font-bold"
-              : "text-slate-700 hover:text-slate-950 bg-slate-100/90 hover:bg-slate-200 border border-slate-200/90 font-bold"
-          }`}
-        >
-          <Crown className={`w-4 h-4 ${activeSubTab === "tuvi" ? "text-slate-950" : "text-amber-500"}`} />
-          Lá Số Tử Vi
-        </button>
-        <button
-          onClick={() => setActiveSubTab("love")}
-          className={`flex-1 min-w-[120px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "love"
-              ? "bg-rose-500 text-white shadow-lg shadow-rose-500/25 font-black"
-              : isDarkTheme
-              ? "text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 font-bold"
-              : "text-slate-700 hover:text-slate-950 bg-slate-100/90 hover:bg-slate-200 border border-slate-200/90 font-bold"
-          }`}
-        >
-          <Heart className={`w-4 h-4 ${activeSubTab === "love" ? "text-white fill-white/30" : "text-rose-500"}`} />
-          Bói Tình Duyên
-        </button>
-        <button
-          onClick={() => setActiveSubTab("converter")}
-          className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "converter"
-              ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 font-black"
-              : isDarkTheme
-              ? "text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 font-bold"
-              : "text-slate-700 hover:text-slate-950 bg-slate-100/90 hover:bg-slate-200 border border-slate-200/90 font-bold"
-          }`}
-        >
-          <ArrowRightLeft className="w-4 h-4" />
-          Đổi Ngày Âm ↔ Dương
-        </button>
+          {/* Nhóm 2: Tử Vi & Huyền Học */}
+          <div
+            className={`flex flex-wrap items-center gap-1.5 lg:pl-3 lg:border-l ${
+              isDarkTheme ? "lg:border-white/10" : "lg:border-slate-200"
+            }`}
+          >
+            <span
+              className={`text-[10px] font-extrabold uppercase tracking-wider mr-1 hidden sm:inline ${
+                isDarkTheme ? "text-amber-300/80" : "text-amber-700"
+              }`}
+            >
+              Tử Vi:
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab("tuvi")}
+              className={`px-3.5 py-2 rounded-xl text-xs transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                activeSubTab === "tuvi"
+                  ? "bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-md shadow-amber-500/25 font-black"
+                  : isDarkTheme
+                  ? "bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 border border-amber-400/40 font-extrabold"
+                  : "bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-300 font-extrabold"
+              }`}
+            >
+              <Crown className={`w-3.5 h-3.5 ${activeSubTab === "tuvi" ? "text-white" : "text-amber-500"}`} />
+              Lá Số Tử Vi
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSubTab("fortune");
+                setShowFortunePromptBanner(true);
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                activeSubTab === "fortune"
+                  ? "bg-amber-500 text-slate-950 shadow-sm font-black"
+                  : isDarkTheme
+                  ? "text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10"
+                  : "text-slate-700 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80"
+              }`}
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${activeSubTab === "fortune" ? "text-slate-950" : "text-amber-500"}`} />
+              Vận Mệnh
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab("love")}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                activeSubTab === "love"
+                  ? "bg-rose-500 text-white shadow-sm font-black"
+                  : isDarkTheme
+                  ? "text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10"
+                  : "text-slate-700 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80"
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${activeSubTab === "love" ? "text-white fill-white/30" : "text-rose-500"}`} />
+              Tình Duyên
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* 1. LỊCH NGÀY CHI TIẾT */}
       {activeSubTab === "day" && (
-        <div className="space-y-6">
-          {/* Date Selector Navigation */}
+        <div className="space-y-5">
+          {/* Hero Almanac Card (tích hợp thanh chuyển ngày ngay trong phần đầu card) */}
           <div
-            className={`flex items-center justify-between p-4 rounded-3xl backdrop-blur-xl border ${
-              isDarkTheme
-                ? "bg-slate-900/50 border-white/10 text-white"
-                : "bg-white/85 border-slate-200/90 text-slate-900 shadow-md"
-            }`}
-          >
-            <button
-              onClick={() => shiftDay(-1)}
-              className={`p-2 rounded-xl transition-all ${
-                isDarkTheme ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-800"
-              }`}
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-
-            <div className="text-center">
-              <div className={`text-sm font-black ${isDarkTheme ? "text-amber-300" : "text-amber-700"}`}>
-                {selectedDate.getDay() === 0 ? "Chủ Nhật" : `Thứ ${selectedDate.getDay() + 1}`}
-                , ngày {selectedDate.getDate()} tháng {selectedDate.getMonth() + 1} năm{" "}
-                {selectedDate.getFullYear()}
-              </div>
-              <div className={`text-xs mt-0.5 font-bold ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
-                Ngày {lunarDate.day}/{lunarDate.month}{lunarDate.isLeapMonth ? " (Nhuận)" : ""} ÂL • Ngày {lunarDate.dayCanChi}, Tháng {lunarDate.monthCanChi}, Năm {lunarDate.yearCanChi}
-              </div>
-            </div>
-
-            <button
-              onClick={() => shiftDay(1)}
-              className={`p-2 rounded-xl transition-all ${
-                isDarkTheme ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-800"
-              }`}
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Hero Almanac Card */}
-          <div
-            className={`p-6 sm:p-8 rounded-3xl backdrop-blur-xl border shadow-xl ${
+            className={`p-5 sm:p-7 rounded-3xl backdrop-blur-xl border shadow-xl ${
               isDarkTheme
                 ? "bg-gradient-to-br from-amber-950/40 via-slate-900/70 to-slate-950 border-amber-500/30 text-white"
                 : "bg-gradient-to-br from-amber-50/95 via-white/95 to-amber-100/70 border-amber-200/90 text-slate-900 shadow-amber-500/5"
             }`}
           >
+            {/* Thanh chuyển ngày tích hợp gọn gàng */}
+            <div
+              className={`flex items-center justify-between gap-2 pb-4 mb-5 border-b ${
+                isDarkTheme ? "border-white/10" : "border-amber-200/70"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => shiftDay(-1)}
+                aria-label="Ngày trước"
+                className={`p-2 rounded-xl transition-all ${
+                  isDarkTheme ? "bg-white/10 hover:bg-white/15 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-200"
+                }`}
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <div className="text-center">
+                <div className={`text-sm font-black ${isDarkTheme ? "text-amber-300" : "text-amber-800"}`}>
+                  {selectedDate.getDay() === 0 ? "Chủ Nhật" : `Thứ ${selectedDate.getDay() + 1}`}
+                  , ngày {selectedDate.getDate()} tháng {selectedDate.getMonth() + 1} năm {selectedDate.getFullYear()}
+                </div>
+                <div className={`text-xs mt-0.5 font-semibold ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
+                  Ngày {lunarDate.day}/{lunarDate.month}{lunarDate.isLeapMonth ? " (Nhuận)" : ""} ÂL • Ngày {lunarDate.dayCanChi}, Tháng {lunarDate.monthCanChi}, Năm {lunarDate.yearCanChi}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => shiftDay(1)}
+                aria-label="Ngày sau"
+                className={`p-2 rounded-xl transition-all ${
+                  isDarkTheme ? "bg-white/10 hover:bg-white/15 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-200"
+                }`}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-amber-500/20">
               <div>
                 <span className="text-xs uppercase font-bold text-amber-500 tracking-wider">
