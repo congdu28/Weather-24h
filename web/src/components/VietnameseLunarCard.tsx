@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import { getTodayLunar, LunarDate } from "../utils/lunarCalendar";
-import { getDayAlmanac, getPersonalProfile } from "../utils/lunarAlmanac";
+import { getDayAlmanac, getPersonalProfile } from "../utils/lunarAlmanacCore";
 import { usePersistentState } from "../utils/usePersistentState";
 import {
   Calendar,

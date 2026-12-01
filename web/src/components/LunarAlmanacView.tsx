@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import {
   getLunarDate,
@@ -64,9 +65,31 @@ import {
 import { DailyForecast } from "../types/weather";
 import { getWeatherCondition } from "../services/weatherApi";
 import WeatherIcon from "./WeatherIcon";
-import { LoveCompatibilityView } from "./LoveCompatibilityView";
-import { TuViChartView } from "./TuViChartView";
 import { usePersistentState } from "../utils/usePersistentState";
+
+const LoveCompatibilityView = dynamic(
+  () => import("./LoveCompatibilityView").then((m) => m.LoveCompatibilityView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-8 rounded-3xl border border-white/10 bg-slate-900/40 text-center text-sm opacity-75 animate-pulse">
+        Đang tải Bói Tình Duyên...
+      </div>
+    )
+  }
+);
+
+const TuViChartView = dynamic(
+  () => import("./TuViChartView").then((m) => m.TuViChartView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-8 rounded-3xl border border-white/10 bg-slate-900/40 text-center text-sm opacity-75 animate-pulse">
+        Đang tải Lá Số Tử Vi 12 Cung...
+      </div>
+    )
+  }
+);
 
 interface Props {
   isDarkTheme?: boolean;

@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { CurrentWeather, DailyForecast, CityLocation, AirQuality } from "../types/weather";
 import { getWeatherCondition } from "../services/weatherApi";
 import { getTodayLunar } from "../utils/lunarCalendar";
-import { getDayAlmanac, DAY_LEVEL_INFO } from "../utils/lunarAlmanac";
+import { getDayAlmanac, DAY_LEVEL_INFO } from "../utils/lunarAlmanacCore";
 import WeatherIcon from "./WeatherIcon";
 import {
   MapPin,

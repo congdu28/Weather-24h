@@ -1,24 +1,51 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import Header from "../components/Header";
 import AtmosphereBackground from "../components/AtmosphereBackground";
 import WeatherAtmosphereEffect from "../components/WeatherAtmosphereEffect";
 import HeroWeatherCard from "../components/HeroWeatherCard";
 import FavoriteCitiesQuickBar from "../components/FavoriteCitiesQuickBar";
 import HourlyForecastCard from "../components/HourlyForecastCard";
-import WeatherRadarCard from "../components/WeatherRadarCard";
 import VietnameseLunarCard from "../components/VietnameseLunarCard";
 import DailyForecastCard from "../components/DailyForecastCard";
 import AiStylistCard from "../components/AiStylistCard";
 import AirQualityCard from "../components/AirQualityCard";
 import LifestyleCard from "../components/LifestyleCard";
 import WeatherMetricsGrid from "../components/WeatherMetricsGrid";
-import LunarAlmanacView from "../components/LunarAlmanacView";
-import AstronomyArcCard from "../components/AstronomyArcCard";
 import SmartInsightsCard from "../components/SmartInsightsCard";
-import CityCompareCard from "../components/CityCompareCard";
-import SettingsDialog, { SettingsState } from "../components/SettingsDialog";
+import type { SettingsState } from "../components/SettingsDialog";
+
+const LunarAlmanacView = dynamic(() => import("../components/LunarAlmanacView"), {
+  ssr: false,
+  loading: () => (
+    <div className="p-8 rounded-3xl border border-white/10 bg-slate-900/40 text-center text-sm opacity-75 animate-pulse">
+      Đang tải Lịch Vạn Niên &amp; Tử Vi...
+    </div>
+  )
+});
+
+const WeatherRadarCard = dynamic(() => import("../components/WeatherRadarCard"), {
+  ssr: false,
+  loading: () => (
+    <div className="p-8 rounded-3xl border border-white/10 bg-slate-900/40 text-center text-sm opacity-75 animate-pulse">
+      Đang tải bản đồ Radar...
+    </div>
+  )
+});
+
+const AstronomyArcCard = dynamic(() => import("../components/AstronomyArcCard"), {
+  ssr: false
+});
+
+const CityCompareCard = dynamic(() => import("../components/CityCompareCard"), {
+  ssr: false
+});
+
+const SettingsDialog = dynamic(() => import("../components/SettingsDialog"), {
+  ssr: false
+});
 import {
   CityLocation,
   WeatherData,
@@ -673,16 +700,18 @@ export default function Home() {
         )}
       </main>
 
-      {/* Settings Dialog */}
-      <SettingsDialog
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        settings={settings}
-        onUpdateSettings={handleUpdateSettings}
-        favoriteCities={favoriteCities}
-        onRemoveFavorite={removeFavorite}
-        isDarkTheme={isDarkTheme}
-      />
+      {/* Settings Dialog — chỉ tải chunk khi người dùng mở Cài đặt */}
+      {isSettingsOpen && (
+        <SettingsDialog
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+          favoriteCities={favoriteCities}
+          onRemoveFavorite={removeFavorite}
+          isDarkTheme={isDarkTheme}
+        />
+      )}
 
       {/* Footer */}
       <footer className="relative z-0 mt-12 border-t border-slate-500/20 pt-6 pb-8 text-xs max-w-6xl mx-auto px-4">
