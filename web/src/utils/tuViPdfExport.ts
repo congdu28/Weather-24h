@@ -162,11 +162,22 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return bytes;
 }
 
+export type TuViPdfFontScale = "normal" | "large" | "xlarge";
+
 /**
  * Vẽ toàn bộ Lá Số Tử Vi 12 Cung + Thiên Bàn sắc nét 200 DPI trên Canvas A4 và tải file .pdf trực tiếp
+ * Đồng bộ kích thước chữ theo tùy chọn Vừa / Lớn / Rất lớn trên web.
  */
-export function exportTuViChartToPdf(chart: TuViChartResult, focusChi?: number): void {
+export function exportTuViChartToPdf(
+  chart: TuViChartResult,
+  focusChi?: number,
+  fontScale: TuViPdfFontScale = "large"
+): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  // Hệ số cỡ chữ theo nút chọn trên web (mặc định "large" to rõ chuẩn đọc A4)
+  const scale = fontScale === "xlarge" ? 1.18 : fontScale === "large" ? 1.08 : 0.96;
+  const sz = (base: number) => Math.round(base * scale);
 
   // Khổ A4 dọc chuẩn 200 DPI (tỷ lệ 1 : 1.414)
   const W = 1654;
@@ -184,15 +195,15 @@ export function exportTuViChartToPdf(chart: TuViChartResult, focusChi?: number):
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
 
-  // Khung lá số chính (lề 46px đều 4 phía)
-  const pad = 46;
+  // Khung lá số chính (lề gọn 26px để mở rộng tối đa không gian cho chữ to rõ)
+  const pad = 26;
   const sheetX = pad;
   const sheetY = pad;
   const sheetW = W - pad * 2;
   const sheetH = H - pad * 2;
 
-  const legendH = 62;
-  const footerNoteH = 44;
+  const legendH = 66;
+  const footerNoteH = 42;
   const gridH = sheetH - legendH - footerNoteH;
   const cellW = sheetW / 4;
   const cellH = gridH / 4;
@@ -273,48 +284,50 @@ export function exportTuViChartToPdf(chart: TuViChartResult, focusChi?: number):
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillStyle = "#475569";
-  ctx.font = `800 21px ${SANS}`;
-  ctx.fillText("TỬ VI ĐẨU SỐ CỔ HỌC VIỆT NAM", cx + cw / 2, cy + 72);
+  ctx.font = `800 ${sz(22)}px ${SANS}`;
+  ctx.fillText("TỬ VI ĐẨU SỐ CỔ HỌC VIỆT NAM", cx + cw / 2, cy + 56);
 
   ctx.fillStyle = "#1d4ed8";
-  ctx.font = `700 21px ${SANS}`;
-  ctx.fillText("weather-24h.vercel.app", cx + cw / 2, cy + 104);
+  ctx.font = `700 ${sz(22)}px ${SANS}`;
+  ctx.fillText("weather-24h.vercel.app", cx + cw / 2, cy + 88);
 
   ctx.fillStyle = "#0f172a";
-  ctx.font = `italic 900 58px ${SERIF}`;
-  ctx.fillText("Lá Số Tử Vi", cx + cw / 2, cy + 142);
+  ctx.font = `italic 900 ${sz(60)}px ${SERIF}`;
+  ctx.fillText("Lá Số Tử Vi", cx + cw / 2, cy + 124);
 
   // Bảng thông tin đương số
-  const infoX = cx + 82;
-  const valX = cx + 265;
-  const col3X = cx + cw - 82;
-  let iy = cy + 238;
-  const rowGap = 48;
+  const infoX = cx + 60;
+  const valX = cx + 255;
+  const col3X = cx + cw - 60;
+  let iy = cy + 216;
+  const infoFont = sz(26);
+  const subFont = sz(22);
+  const rowGap = Math.round(infoFont * 1.92);
 
   const drawInfoRow = (label: string, val: string, rightCol?: string, subLine?: string, boldVal = false) => {
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillStyle = "#0f172a";
-    ctx.font = `700 24px ${SANS}`;
+    ctx.font = `700 ${infoFont}px ${SANS}`;
     ctx.fillText(label, infoX, iy);
 
-    ctx.font = `${boldVal ? "900" : "600"} 24px ${SANS}`;
-    const maxW = rightCol ? col3X - valX - 160 : col3X - valX;
+    ctx.font = `${boldVal ? "900" : "600"} ${infoFont}px ${SANS}`;
+    const maxW = rightCol ? col3X - valX - 175 : col3X - valX;
     ctx.fillText(fitText(ctx, val, maxW), valX, iy);
 
     if (rightCol) {
       ctx.textAlign = "right";
-      ctx.font = `600 24px ${SANS}`;
+      ctx.font = `600 ${infoFont}px ${SANS}`;
       ctx.fillText(rightCol, col3X, iy);
     }
 
     if (subLine) {
-      iy += 31;
+      iy += Math.round(infoFont * 1.25);
       ctx.textAlign = "left";
       ctx.fillStyle = "#475569";
-      ctx.font = `500 21px ${SANS}`;
+      ctx.font = `500 ${subFont}px ${SANS}`;
       ctx.fillText(fitText(ctx, subLine, col3X - valX), valX, iy);
-      iy += 38;
+      iy += Math.round(subFont * 1.75);
     } else {
       iy += rowGap;
     }
@@ -357,12 +370,20 @@ export function exportTuViChartToPdf(chart: TuViChartResult, focusChi?: number):
   ctx.restore();
 
   // 4. Vẽ 12 cung xung quanh
+  const metaFont = sz(24);
+  const metaSubFont = sz(21);
+  const titleFont = sz(25);
+  const chinhFont = sz(26);
+  const targetStarFont = sz(23);
+  const footFont = sz(21);
+  const tsFont = sz(22);
+
   const drawPalace = (p: TuViPalace) => {
     const [col, row] = GRID_RC_BY_CHI[p.chiIndex];
     const x = sheetX + col * cellW;
     const y = sheetY + row * cellH;
-    const padX = 14;
-    const padTop = 12;
+    const padX = 12;
+    const padTop = 10;
 
     // Viền ô cung
     ctx.strokeStyle = "#1e293b";
@@ -373,62 +394,63 @@ export function exportTuViChartToPdf(chart: TuViChartResult, focusChi?: number):
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillStyle = "#0f172a";
-    ctx.font = `700 22px ${SANS}`;
+    ctx.font = `700 ${metaFont}px ${SANS}`;
     ctx.fillText(p.palaceCanShort, x + padX, y + padTop);
 
     ctx.fillStyle = "#475569";
-    ctx.font = `600 19px ${SANS}`;
-    ctx.fillText(`${p.palacePolarity}${elementShort(p.palaceElement)}`, x + padX, y + padTop + 26);
+    ctx.font = `600 ${metaSubFont}px ${SANS}`;
+    ctx.fillText(`${p.palacePolarity}${elementShort(p.palaceElement)}`, x + padX, y + padTop + metaFont + 3);
 
     // Header giữa: Tên Cung
     ctx.textAlign = "center";
     ctx.fillStyle = p.isMenh ? "#d97706" : p.isThan ? "#15803d" : "#b91c1c";
-    ctx.font = `900 23px ${SANS}`;
+    ctx.font = `900 ${titleFont}px ${SANS}`;
     const pTitle = `${p.palaceName.toUpperCase()}${p.isThan ? "<THÂN>" : ""}`;
-    ctx.fillText(fitText(ctx, pTitle, cellW - 140), x + cellW / 2, y + padTop);
+    ctx.fillText(fitText(ctx, pTitle, cellW - 150), x + cellW / 2, y + padTop);
 
     // Header phải: Đại vận + Nguyệt hạn
     ctx.textAlign = "right";
     ctx.fillStyle = "#0f172a";
-    ctx.font = `700 22px ${SANS}`;
+    ctx.font = `700 ${metaFont}px ${SANS}`;
     ctx.fillText(String(p.daiVanStart), x + cellW - padX, y + padTop);
 
     ctx.fillStyle = "#475569";
-    ctx.font = `600 19px ${SANS}`;
-    ctx.fillText(`Th.${p.nguyetHanMonth}`, x + cellW - padX, y + padTop + 26);
+    ctx.font = `600 ${metaSubFont}px ${SANS}`;
+    ctx.fillText(`Th.${p.nguyetHanMonth}`, x + cellW - padX, y + padTop + metaFont + 3);
 
     // Chính tinh (căn giữa)
-    let curY = y + padTop + 56;
+    let curY = y + padTop + metaFont + metaSubFont + 12;
     ctx.textAlign = "center";
     if (p.chinhTinh.length > 0) {
       for (const s of p.chinhTinh) {
         ctx.fillStyle = elementHex(s.element);
-        ctx.font = `900 23px ${SANS}`;
+        ctx.font = `900 ${chinhFont}px ${SANS}`;
         const txt = `${s.polarity || ""}${s.name.toUpperCase()} (${s.brightness || "B"})`;
-        ctx.fillText(fitText(ctx, txt, cellW - 24), x + cellW / 2, curY);
-        curY += 29;
+        ctx.fillText(fitText(ctx, txt, cellW - 20), x + cellW / 2, curY);
+        curY += chinhFont + 6;
       }
     } else {
       ctx.fillStyle = "#94a3b8";
-      ctx.font = `italic 19px ${SANS}`;
+      ctx.font = `italic ${metaSubFont}px ${SANS}`;
       ctx.fillText("(Vô Chính Diệu)", x + cellW / 2, curY);
-      curY += 26;
+      curY += metaSubFont + 8;
     }
 
-    // 2 Cột Phụ Tinh (Cát tinh trái | Sát tinh phải)
-    curY += 8;
-    const footerY = y + cellH - 34;
-    const availH = Math.max(120, footerY - curY - 8);
+    // 2 Cột Phụ Tinh (Cát tinh trái | Sát tinh phải) — tự động co giãn vừa khít nhưng ưu tiên cỡ chữ lớn theo fontScale
+    curY += 6;
+    const footerY = y + cellH - tsFont - 16;
+    const availH = Math.max(120, footerY - curY - 4);
     const maxLines = Math.max(p.catTinh.length, p.satTinh.length, 1);
-    const lineH = Math.min(28, Math.max(20, Math.floor(availH / maxLines)));
-    const starFontSize = lineH >= 26 ? 21 : lineH >= 23 ? 19.5 : 18;
-    const colW = (cellW - padX * 2 - 10) / 2;
+    const idealLineH = Math.round(targetStarFont * 1.26);
+    const lineH = Math.min(idealLineH, Math.max(21, Math.floor(availH / maxLines)));
+    const starFontSize = Math.min(targetStarFont, Math.max(18, Math.round(lineH * 0.84)));
+    const colW = (cellW - padX * 2 - 8) / 2;
 
     const drawCol = (stars: TuViStar[], startX: number) => {
       let syLine = curY;
       ctx.textAlign = "left";
       for (const s of stars) {
-        if (syLine + lineH > footerY) break;
+        if (syLine + lineH > footerY + 2) break;
         ctx.fillStyle = elementHex(s.element);
         ctx.font = `${s.isBold ? "700" : "500"} ${starFontSize}px ${SANS}`;
         const label = `${s.name}${s.brightness ? ` (${s.brightness})` : ""}`;
@@ -438,23 +460,23 @@ export function exportTuViChartToPdf(chart: TuViChartResult, focusChi?: number):
     };
 
     drawCol(p.catTinh, x + padX);
-    drawCol(p.satTinh, x + padX + colW + 10);
+    drawCol(p.satTinh, x + padX + colW + 8);
 
     // Hàng cuối: ĐV | Tràng Sinh | LN
     ctx.textBaseline = "bottom";
-    const footBottom = y + cellH - 12;
+    const footBottom = y + cellH - 10;
     ctx.fillStyle = "#1e293b";
-    ctx.font = `600 19px ${SANS}`;
+    ctx.font = `600 ${footFont}px ${SANS}`;
     ctx.textAlign = "left";
     ctx.fillText(p.daiVanPalaceShort, x + padX, footBottom);
 
     ctx.fillStyle = "#0f172a";
-    ctx.font = `800 20px ${SANS}`;
+    ctx.font = `800 ${tsFont}px ${SANS}`;
     ctx.textAlign = "center";
     ctx.fillText(p.trangSinh, x + cellW / 2, footBottom);
 
     ctx.fillStyle = "#1e293b";
-    ctx.font = `600 19px ${SANS}`;
+    ctx.font = `600 ${footFont}px ${SANS}`;
     ctx.textAlign = "right";
     ctx.fillText(p.luuNienPalaceShort, x + cellW - padX, footBottom);
   };

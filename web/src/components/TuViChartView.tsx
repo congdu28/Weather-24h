@@ -112,7 +112,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
     setIsExportingPdf(true);
     try {
       const { exportTuViChartToPdf } = await import("../utils/tuViPdfExport");
-      exportTuViChartToPdf(chart, selectedChi);
+      exportTuViChartToPdf(chart, selectedChi, fontScale);
     } finally {
       setTimeout(() => setIsExportingPdf(false), 500);
     }
