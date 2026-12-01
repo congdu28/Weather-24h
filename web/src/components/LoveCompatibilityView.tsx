@@ -12,13 +12,17 @@ import {
 } from "../utils/loveCompatibility";
 import {
   analyzeLoveCompatibilityWithGemini,
+  formatGeminiModelName,
   getCachedLoveCompatibilityAi
 } from "../services/geminiFortuneService";
+import { GEMINI_MODEL_OPTIONS, GeminiModelId } from "../types/weather";
 
 interface LoveCompatibilityViewProps {
   isDarkTheme: boolean;
   userProfile: UserBirthProfile | null;
   geminiApiKey?: string;
+  geminiModel?: GeminiModelId;
+  onChangeGeminiModel?: (model: GeminiModelId) => void;
 }
 
 const DEFAULT_PERSON_1: LovePersonInput = {
@@ -86,7 +90,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const LoveCompatibilityView: React.FC<LoveCompatibilityViewProps> = ({
   isDarkTheme,
   userProfile,
-  geminiApiKey
+  geminiApiKey,
+  geminiModel = "auto",
+  onChangeGeminiModel
 }) => {
   const [person1, setPerson1] = useState<LovePersonInput>(DEFAULT_PERSON_1);
   const [person2, setPerson2] = useState<LovePersonInput>(DEFAULT_PERSON_2);
@@ -98,7 +104,11 @@ export const LoveCompatibilityView: React.FC<LoveCompatibilityViewProps> = ({
   const [statusText, setStatusText] = useState<string>("");
   const [showOverview, setShowOverview] = useState<boolean>(false);
   const [visibleDimCount, setVisibleDimCount] = useState<number>(0);
-  const [deepAnalysis, setDeepAnalysis] = useState<{ analysis: DeepLoveAiAnalysis; source: "gemini-live" | "builtin" } | null>(null);
+  const [deepAnalysis, setDeepAnalysis] = useState<{
+    analysis: DeepLoveAiAnalysis;
+    source: "gemini-live" | "builtin";
+    modelUsed?: string;
+  } | null>(null);
   const [visibleChapterCount, setVisibleChapterCount] = useState<number>(0);
   const runIdRef = useRef<number>(0);
 
@@ -138,10 +148,10 @@ export const LoveCompatibilityView: React.FC<LoveCompatibilityViewProps> = ({
     setVisibleChapterCount(0);
 
     // Khởi chạy gọi AI / bộ phân tích chuyên sâu song song từ đầu
-    const cached = !forceRefreshDeep ? getCachedLoveCompatibilityAi(evaluated) : null;
+    const cached = !forceRefreshDeep ? getCachedLoveCompatibilityAi(evaluated, geminiModel) : null;
     const deepPromise = cached
-      ? Promise.resolve({ analysis: cached, source: "gemini-live" as const })
-      : analyzeLoveCompatibilityWithGemini(evaluated, geminiApiKey, forceRefreshDeep);
+      ? Promise.resolve({ analysis: cached, source: "gemini-live" as const, modelUsed: cached.modelUsed })
+      : analyzeLoveCompatibilityWithGemini(evaluated, geminiApiKey, forceRefreshDeep, geminiModel);
 
     // Nhịp 1: Lập Tứ Trụ & Cung Phi
     setPhase("pillars");
@@ -425,8 +435,26 @@ export const LoveCompatibilityView: React.FC<LoveCompatibilityViewProps> = ({
         </div>
       )}
 
-      {/* Nút Tìm kiếm & Luận chi tiết */}
-      <div className="flex justify-center">
+      {/* Chọn mô hình AI & Nút Tìm kiếm + Luận chi tiết */}
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        {onChangeGeminiModel && (
+          <select
+            value={geminiModel}
+            onChange={(e) => onChangeGeminiModel(e.target.value as GeminiModelId)}
+            aria-label="Chọn mô hình AI luận giải tình duyên"
+            className={`px-3.5 py-3 rounded-2xl border text-xs font-bold outline-none ${
+              isDarkTheme
+                ? "bg-slate-900/90 border-white/15 text-amber-200 focus:border-amber-400"
+                : "bg-white border-slate-300 text-slate-900 focus:border-amber-500 shadow-xs"
+            }`}
+          >
+            {GEMINI_MODEL_OPTIONS.map((m) => (
+              <option key={m.id} value={m.id}>
+                🤖 {m.shortLabel} ({m.badge})
+              </option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           disabled={isRunning}
@@ -606,7 +634,9 @@ export const LoveCompatibilityView: React.FC<LoveCompatibilityViewProps> = ({
                           : "bg-amber-500/20 text-amber-500"
                       }`}
                     >
-                      {deepAnalysis.source === "gemini-live" ? "Gemini AI" : "Hệ thống Bát Tự chuyên sâu"}
+                      {deepAnalysis.source === "gemini-live"
+                        ? formatGeminiModelName(deepAnalysis.modelUsed)
+                        : "Hệ thống 7 phương pháp chuyên sâu"}
                     </span>
                   </div>
                   <p className={`text-xs mt-1 ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>

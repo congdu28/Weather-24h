@@ -688,6 +688,8 @@ export default function Home() {
               isDarkTheme={isDarkTheme}
               dailyForecast={weatherData?.daily}
               geminiApiKey={settings.geminiApiKey}
+              geminiModel={settings.geminiModel || "auto"}
+              onChangeGeminiModel={(geminiModel) => handleUpdateSettings({ ...settings, geminiModel })}
             />
           </div>
         )}

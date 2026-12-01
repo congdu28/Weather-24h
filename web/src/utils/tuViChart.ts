@@ -1020,77 +1020,133 @@ export function buildBuiltinTuViDeepAnalysis(chart: TuViChartResult): TuViDeepAn
   const than = chart.palaces[chart.thanChiIndex];
   const quan = chart.palaces.find((p) => p.palaceName === "Quan Lộc")!;
   const tai = chart.palaces.find((p) => p.palaceName === "Tài Bạch")!;
+  const dien = chart.palaces.find((p) => p.palaceName === "Điền Trạch")!;
   const phuThe = chart.palaces.find((p) => p.palaceName === "Phu Thê")!;
+  const tuTuc = chart.palaces.find((p) => p.palaceName === "Tử Tức")!;
   const phucDuc = chart.palaces.find((p) => p.palaceName === "Phúc Đức")!;
+  const phuMau = chart.palaces.find((p) => p.palaceName === "Phụ Mẫu")!;
+  const tatAch = chart.palaces.find((p) => p.palaceName === "Tật Ách")!;
+  const thienDi = chart.palaces.find((p) => p.palaceName === "Thiên Di")!;
 
   const activeDaiVan =
     chart.palaces.find((p) => chart.lunarAge >= p.daiVanStart && chart.lunarAge <= p.daiVanStart + 9) || menh;
+  const luuNienMenh =
+    chart.palaces.find((p) => p.luuNienPalaceShort === "LN.MỆNH") || menh;
 
   const formatStars = (p: TuViPalace) =>
     p.chinhTinh.map((s) => `${s.name} (${s.brightness || "B"}${s.tuHoaTag ? `, ${s.tuHoaTag}` : ""})`).join(", ") ||
     "Vô Chính Diệu";
 
+  const tamHopCats = [menh, tai, quan, thienDi]
+    .flatMap((p) => p.catTinh.filter((s) => s.isBold && !s.isLuu).map((s) => `${s.name} (${p.palaceName})`))
+    .slice(0, 6);
+  const tamHopSats = [menh, tai, quan, thienDi]
+    .flatMap((p) => p.satTinh.filter((s) => s.isBold && !s.isLuu).map((s) => `${s.name} (${p.palaceName})`))
+    .slice(0, 6);
+  const luuNienStars = [...luuNienMenh.catTinh, ...luuNienMenh.satTinh]
+    .filter((s) => s.isLuu)
+    .map((s) => s.name);
+
   return {
-    headline: `Luận Giải Tổng Hợp Lá Số ${chart.displayName} (${chart.yearCanChi})`,
+    headline: `Luận Giải Toàn Diện 8 Chương Lá Số ${chart.displayName} (${chart.yearCanChi})`,
     executiveSummary: chart.overallSummary,
     aspects: [
       {
         id: "menh_than",
-        title: "1. Cục Diện Mệnh - Thân & Khí Chất Cốt Lõi",
+        title: "1. Cục Diện Mệnh – Thân, Lai Nhân Cung & Khí Chất Cốt Lõi",
         badge: `${chart.cucName} • ${menh.score}/100`,
         icon: "👑",
         summary: `Cung Mệnh tại ${menh.chiName} có ${formatStars(menh)}; Thân cư ${than.palaceName} (${than.chiName}), Lai nhân cung tại ${chart.laiNhanCung}. ${chart.cucMenhRelation}.`,
         details: [
-          ...menh.keyHighlights,
-          `Chủ Mệnh: ${chart.chuMenh} • Chủ Thân: ${chart.chuThan} • Cân lượng xương: ${chart.canLuong}.`
+          ...menh.keyHighlights.slice(0, 3),
+          `Chủ Mệnh: ${chart.chuMenh} • Chủ Thân: ${chart.chuThan} • Vòng Tràng Sinh tại Mệnh: ${menh.trangSinh}.`
         ],
         advice: menh.advice
       },
       {
+        id: "tam_phuong_cach_cuc",
+        title: "2. Tam Phương Tứ Chính (Mệnh – Tài – Quan – Di) & Cách Cục",
+        badge: `Trục ${menh.chiName}-${tai.chiName}-${quan.chiName}`,
+        icon: "🧭",
+        summary: `Trục Tam hợp Mệnh (${menh.chiName}) – Tài Bạch (${tai.chiName}) – Quan Lộc (${quan.chiName}) cùng cung xung chiếu Thiên Di (${thienDi.chiName}: ${formatStars(thienDi)}) định hình năng lực phát triển ngoài xã hội.`,
+        details: [
+          `Cát tinh trợ lực trên trục Tam Phương Tứ Chính: ${tamHopCats.length ? tamHopCats.join(", ") : "Phụ tinh trung hòa"}.`,
+          `Sát tinh cần lưu ý rèn bản lĩnh: ${tamHopSats.length ? tamHopSats.join(", ") : "Ít sát tinh lớn chiếu trục chính"}.`,
+          `Cung Thiên Di (${thienDi.chiName}) đạt ${thienDi.score}/100: ${thienDi.interpretation}`
+        ],
+        advice: thienDi.advice
+      },
+      {
         id: "quan_loc",
-        title: "2. Công Danh, Sự Nghiệp (Cung Quan Lộc)",
+        title: "3. Công Danh, Sự Nghiệp & Hướng Phát Triển (Cung Quan Lộc)",
         badge: `Quan Lộc (${quan.chiName}) • ${quan.score}/100`,
         icon: "💼",
         summary: `Cung Quan Lộc tại ${quan.chiName} có ${formatStars(quan)}. ${quan.interpretation}`,
-        details: quan.keyHighlights,
+        details: quan.keyHighlights.slice(0, 4),
         advice: quan.advice
       },
       {
-        id: "tai_bach",
-        title: "3. Tiền Tài & Quản Lý Tài Chính (Cung Tài Bạch)",
-        badge: `Tài Bạch (${tai.chiName}) • ${tai.score}/100`,
+        id: "tai_bach_dien_trach",
+        title: "4. Tiền Tài, Tích Lũy & Điền Sản (Tài Bạch & Điền Trạch)",
+        badge: `Tài ${tai.score} • Điền ${dien.score}`,
         icon: "🪙",
-        summary: `Cung Tài Bạch tại ${tai.chiName} có ${formatStars(tai)}. ${tai.interpretation}`,
-        details: tai.keyHighlights,
+        summary: `Tài Bạch tại ${tai.chiName} có ${formatStars(tai)}; Điền Trạch tại ${dien.chiName} có ${formatStars(dien)} (Tràng Sinh: ${dien.trangSinh}).`,
+        details: [
+          ...tai.keyHighlights.slice(0, 2),
+          `Cung Điền Trạch (${dien.chiName} • ${dien.score}/100): ${dien.interpretation}`,
+          ...dien.keyHighlights.slice(0, 1)
+        ],
         advice: tai.advice
       },
       {
-        id: "phu_the",
-        title: "4. Tình Duyên & Hôn Nhân (Cung Phu Thê)",
+        id: "phu_the_tu_tuc",
+        title: "5. Tình Duyên, Hôn Nhân & Con Cái (Phu Thê & Tử Tức)",
         badge: `Phu Thê (${phuThe.chiName}) • ${phuThe.score}/100`,
         icon: "💕",
-        summary: `Cung Phu Thê tại ${phuThe.chiName} có ${formatStars(phuThe)}. ${phuThe.interpretation}`,
-        details: phuThe.keyHighlights,
+        summary: `Cung Phu Thê tại ${phuThe.chiName} có ${formatStars(phuThe)}; Cung Tử Tức tại ${tuTuc.chiName} có ${formatStars(tuTuc)}.`,
+        details: [
+          ...phuThe.keyHighlights.slice(0, 2),
+          `Cung Tử Tức (${tuTuc.chiName} • ${tuTuc.score}/100): ${tuTuc.interpretation}`,
+          ...tuTuc.keyHighlights.slice(0, 1)
+        ],
         advice: phuThe.advice
       },
       {
-        id: "phuc_duc",
-        title: "5. Phúc Đức, Gia Đạo & Nền Tảng Tinh Thần",
-        badge: `Phúc Đức (${phucDuc.chiName}) • ${phucDuc.score}/100`,
+        id: "phuc_phu_tat",
+        title: "6. Phúc Đức, Gia Đạo & Sức Khỏe (Phúc • Phụ Mẫu • Tật Ách)",
+        badge: `Phúc ${phucDuc.score} • Tật ${tatAch.score}`,
         icon: "🪷",
-        summary: `Cung Phúc Đức tại ${phucDuc.chiName} là gốc rễ nâng đỡ toàn bộ lá số, có ${formatStars(phucDuc)}.`,
-        details: phucDuc.keyHighlights,
+        summary: `Phúc Đức (${phucDuc.chiName}: ${formatStars(phucDuc)}) là nền tảng tinh thần; Phụ Mẫu (${phuMau.chiName}: ${formatStars(phuMau)}) và Tật Ách (${tatAch.chiName}: ${formatStars(tatAch)}).`,
+        details: [
+          ...phucDuc.keyHighlights.slice(0, 2),
+          `Cung Phụ Mẫu (${phuMau.chiName}): ${phuMau.interpretation}`,
+          `Cung Tật Ách (${tatAch.chiName}): ${tatAch.advice}`
+        ],
         advice: phucDuc.advice
       },
       {
-        id: "dai_van",
-        title: `6. Đại Vận (${activeDaiVan.daiVanRange} tuổi) & Lưu Niên ${chart.viewYear} (${chart.viewYearCanChi})`,
-        badge: `Đại vận ${activeDaiVan.palaceName}`,
-        icon: "⏳",
-        summary: `Ở tuổi ${chart.lunarAge} âm lịch (năm ${chart.viewYear} ${chart.viewYearCanChi}), đương số đi qua Đại vận ${activeDaiVan.daiVanRange} tuổi tại cung ${activeDaiVan.palaceName} (${activeDaiVan.chiName}) có ${formatStars(activeDaiVan)}.`,
+        id: "tu_hoa_tuan_triet",
+        title: "7. Tứ Hóa Phi Tinh, Tuần/Triệt & Cân Lượng Xương",
+        badge: `Cân lượng ${chart.canLuong}`,
+        icon: "⚡",
+        summary: `Tứ Hóa bản mệnh phân bổ năng lượng cát hung, kết hợp Tuần (${CHI[chart.tuanPair[0]]}–${CHI[chart.tuanPair[1]]}), Triệt (${CHI[chart.trietPair[0]]}–${CHI[chart.trietPair[1]]}) và Cân lượng ${chart.canLuong}.`,
         details: [
           ...chart.tuHoaSummary.map((th) => `${th.hoa} nhập cung ${th.palace} (sao ${th.star}).`),
-          ...activeDaiVan.keyHighlights.slice(0, 2)
+          `Cân lượng xương ${chart.canLuong} (Quỷ Cốc Toán Mệnh) • Lai nhân cung tại ${chart.laiNhanCung}.`
+        ],
+        advice: "Phát huy cung có Hóa Lộc/Quyền/Khoa làm đòn bẩy và giữ sự tỉnh táo, thận trọng tại cung có Hóa Kỵ."
+      },
+      {
+        id: "dai_van_luu_nien",
+        title: `8. Đại Vận (${activeDaiVan.daiVanRange} tuổi) & Lưu Niên ${chart.viewYear} (${chart.viewYearCanChi})`,
+        badge: `Đại vận ${activeDaiVan.palaceName}`,
+        icon: "⏳",
+        summary: `Ở tuổi ${chart.lunarAge} âm lịch (năm ${chart.viewYear} ${chart.viewYearCanChi}), đương số đi qua Đại vận ${activeDaiVan.daiVanRange} tuổi tại cung ${activeDaiVan.palaceName} (${activeDaiVan.chiName}) và Tiểu hạn năm tại cung ${luuNienMenh.palaceName} (${luuNienMenh.chiName}).`,
+        details: [
+          `Đại vận ${activeDaiVan.daiVanRange} tuổi tại ${activeDaiVan.palaceName}: ${formatStars(activeDaiVan)} (điểm ${activeDaiVan.score}/100).`,
+          `Lưu Niên Tiểu Hạn năm ${chart.viewYear} (LN.Mệnh) rơi vào cung ${luuNienMenh.palaceName} (${luuNienMenh.chiName}): ${formatStars(luuNienMenh)}.`,
+          `Sao Lưu Niên hội tại cung Tiểu Hạn: ${luuNienStars.length ? luuNienStars.join(", ") : "Nhẹ nhàng, ít biến động mạnh"}.`,
+          ...activeDaiVan.keyHighlights.slice(0, 1)
         ],
         advice: activeDaiVan.advice
       }

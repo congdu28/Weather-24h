@@ -163,7 +163,61 @@ export interface AppSettings {
   windUnit: "kmh" | "ms" | "mph";
   forecastModel: string;
   geminiApiKey: string;
+  geminiModel?: GeminiModelId;
 }
+
+export type GeminiModelId =
+  | "auto"
+  | "gemini-4-hydrogen"
+  | "gemini-4-neon"
+  | "gemini-3.8-flash"
+  | "gemini-3.5-flash-lite";
+
+export interface GeminiModelOption {
+  id: GeminiModelId;
+  label: string;
+  shortLabel: string;
+  badge: string;
+  description: string;
+}
+
+export const GEMINI_MODEL_OPTIONS: GeminiModelOption[] = [
+  {
+    id: "gemini-4-hydrogen",
+    label: "Gemini 4 Hydrogen",
+    shortLabel: "Gemini 4 Hydro",
+    badge: "Sâu sắc nhất",
+    description: "Suy luận chuyên sâu tối đa cho Tử Vi 108 sao, Bát Tự & Tình Duyên (tự fallback nếu hết quota)"
+  },
+  {
+    id: "gemini-4-neon",
+    label: "Gemini 4 Neon",
+    shortLabel: "Gemini 4 Neon",
+    badge: "Cân bằng",
+    description: "Thế hệ Gemini 4 tốc độ cao, luận giải chi tiết mạch lạc"
+  },
+  {
+    id: "gemini-3.8-flash",
+    label: "Gemini 3.8 Flash",
+    shortLabel: "Gemini 3.8 Flash",
+    badge: "Nhanh • Suy luận",
+    description: "Phản hồi nhanh với chế độ suy luận cao (High Thinking)"
+  },
+  {
+    id: "gemini-3.5-flash-lite",
+    label: "Gemini 3.5 Flash-Lite",
+    shortLabel: "3.5 Flash-Lite",
+    badge: "Siêu nhanh",
+    description: "Tốc độ tức thì, tiết kiệm tối đa quota API"
+  },
+  {
+    id: "auto",
+    label: "Tự động thông minh",
+    shortLabel: "Tự động",
+    badge: "Đề xuất",
+    description: "Ưu tiên Gemini 4 Hydrogen → 3.8 Flash → 3.5 Flash-Lite tự động"
+  }
+];
 
 export const DEFAULT_WIDGET_LAYOUT: WidgetLayoutState = {
   hero: true,
@@ -207,7 +261,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   tempUnit: "c",
   windUnit: "kmh",
   forecastModel: "best_match",
-  geminiApiKey: ""
+  geminiApiKey: "",
+  geminiModel: "auto"
 };
 
 export interface AccentThemeInfo {

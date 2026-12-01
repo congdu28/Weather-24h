@@ -62,7 +62,7 @@ import {
   BrainCircuit,
   Crown
 } from "lucide-react";
-import { DailyForecast } from "../types/weather";
+import { DailyForecast, GEMINI_MODEL_OPTIONS, GeminiModelId } from "../types/weather";
 import { getWeatherCondition } from "../services/weatherApi";
 import WeatherIcon from "./WeatherIcon";
 import { usePersistentState } from "../utils/usePersistentState";
@@ -95,11 +95,19 @@ interface Props {
   isDarkTheme?: boolean;
   dailyForecast?: DailyForecast[];
   geminiApiKey?: string;
+  geminiModel?: GeminiModelId;
+  onChangeGeminiModel?: (model: GeminiModelId) => void;
 }
 
 const emptySubscribe = () => () => {};
 
-export default function LunarAlmanacView({ isDarkTheme = true, dailyForecast, geminiApiKey }: Props) {
+export default function LunarAlmanacView({
+  isDarkTheme = true,
+  dailyForecast,
+  geminiApiKey,
+  geminiModel = "auto",
+  onChangeGeminiModel
+}: Props) {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [activeSubTab, setActiveSubTab] = useState<"day" | "month" | "good_days" | "fortune" | "tuvi" | "love" | "converter">("day");
 
@@ -172,29 +180,29 @@ export default function LunarAlmanacView({ isDarkTheme = true, dailyForecast, ge
     }
   }, [effectiveProfile]);
 
-  // Kết quả luận giải chi tiết bằng AI (ưu tiên kết quả vừa chạy hoặc cache, fallback có sẵn)
+  // Kết quả luận giải chi tiết bằng AI (ưu tiên kết quả vừa chạy hoặc cache theo đúng model, fallback có sẵn)
   const activeDeepAnalysis = useMemo(() => {
     if (!detailedFortune) {
       return null;
     }
-    const key = getFortuneProfileCacheKey(detailedFortune);
+    const key = getFortuneProfileCacheKey(detailedFortune, geminiModel);
     const inMemory = aiResultsByKey[key];
     if (inMemory) {
       return inMemory.analysis;
     }
-    const cached = getCachedGeminiFortune(detailedFortune);
+    const cached = getCachedGeminiFortune(detailedFortune, geminiModel);
     if (cached) {
       return cached;
     }
     return detailedFortune.deepAnalysis;
-  }, [detailedFortune, aiResultsByKey]);
+  }, [detailedFortune, aiResultsByKey, geminiModel]);
 
   const handleTriggerGeminiDeepAnalysis = async (forceRefresh = true) => {
     if (!detailedFortune || isAnalyzingAi) return;
     setIsAnalyzingAi(true);
     try {
-      const key = getFortuneProfileCacheKey(detailedFortune);
-      const res = await analyzeFortuneWithGemini38FlashHigh(detailedFortune, geminiApiKey, forceRefresh);
+      const key = getFortuneProfileCacheKey(detailedFortune, geminiModel);
+      const res = await analyzeFortuneWithGemini38FlashHigh(detailedFortune, geminiApiKey, forceRefresh, geminiModel);
       setAiResultsByKey((prev) => ({
         ...prev,
         [key]: res
@@ -1415,6 +1423,8 @@ export default function LunarAlmanacView({ isDarkTheme = true, dailyForecast, ge
           isDarkTheme={isDarkTheme}
           userProfile={effectiveProfile}
           geminiApiKey={geminiApiKey}
+          geminiModel={geminiModel}
+          onChangeGeminiModel={onChangeGeminiModel}
         />
       )}
 
@@ -1424,6 +1434,8 @@ export default function LunarAlmanacView({ isDarkTheme = true, dailyForecast, ge
           isDarkTheme={isDarkTheme}
           userProfile={effectiveProfile}
           geminiApiKey={geminiApiKey}
+          geminiModel={geminiModel}
+          onChangeGeminiModel={onChangeGeminiModel}
         />
       )}
 
@@ -2204,7 +2216,7 @@ export default function LunarAlmanacView({ isDarkTheme = true, dailyForecast, ge
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-xs">
                             <BrainCircuit className="w-3.5 h-3.5" />
-                            Luận Giải Chi Tiết Bằng AI
+                            {activeDeepAnalysis.thinkingMode || "Luận Giải Đa Phương Pháp Bằng AI"}
                           </span>
                           <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 dark:text-amber-300 border border-amber-400/40">
                             Điểm Hòa Hợp Bản Mệnh: {activeDeepAnalysis.overallScore}/100
@@ -2215,18 +2227,38 @@ export default function LunarAlmanacView({ isDarkTheme = true, dailyForecast, ge
                         </h3>
                       </div>
 
-                      <button
-                        onClick={() => handleTriggerGeminiDeepAnalysis(true)}
-                        disabled={isAnalyzingAi}
-                        className="px-4 py-2.5 rounded-2xl text-xs font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-60 text-slate-950 shadow-md transition-all flex items-center gap-2 shrink-0 self-start lg:self-center"
-                      >
-                        <RefreshCw className={`w-4 h-4 ${isAnalyzingAi ? "animate-spin" : ""}`} />
-                        <span>
-                          {isAnalyzingAi
-                            ? "AI đang phân tích chi tiết..."
-                            : "Luận Giải Chi Tiết Lại Bằng AI"}
-                        </span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0 self-start lg:self-center">
+                        {onChangeGeminiModel && (
+                          <select
+                            value={geminiModel}
+                            onChange={(e) => onChangeGeminiModel(e.target.value as GeminiModelId)}
+                            aria-label="Chọn mô hình AI luận giải"
+                            className={`px-3 py-2.5 rounded-2xl border text-xs font-bold outline-none ${
+                              isDarkTheme
+                                ? "bg-slate-900 border-white/15 text-amber-200 focus:border-amber-400"
+                                : "bg-white border-slate-300 text-slate-900 focus:border-amber-500"
+                            }`}
+                          >
+                            {GEMINI_MODEL_OPTIONS.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                🤖 {m.shortLabel} ({m.badge})
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <button
+                          onClick={() => handleTriggerGeminiDeepAnalysis(true)}
+                          disabled={isAnalyzingAi}
+                          className="px-4 py-2.5 rounded-2xl text-xs font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-60 text-slate-950 shadow-md transition-all flex items-center gap-2"
+                        >
+                          <RefreshCw className={`w-4 h-4 ${isAnalyzingAi ? "animate-spin" : ""}`} />
+                          <span>
+                            {isAnalyzingAi
+                              ? "AI đang phân tích đa phương pháp..."
+                              : "Luận Giải Chi Tiết Bằng AI"}
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Executive Summary */}

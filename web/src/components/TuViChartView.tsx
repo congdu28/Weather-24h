@@ -11,12 +11,19 @@ import {
   TuViStar,
   generateTuViChart
 } from "../utils/tuViChart";
-import { analyzeTuViChartWithGemini, getCachedTuViChartAi } from "../services/geminiFortuneService";
+import {
+  analyzeTuViChartWithGemini,
+  formatGeminiModelName,
+  getCachedTuViChartAi
+} from "../services/geminiFortuneService";
+import { GEMINI_MODEL_OPTIONS, GeminiModelId } from "../types/weather";
 
 interface TuViChartViewProps {
   isDarkTheme: boolean;
   userProfile: UserBirthProfile | null;
   geminiApiKey?: string;
+  geminiModel?: GeminiModelId;
+  onChangeGeminiModel?: (model: GeminiModelId) => void;
 }
 
 const DEFAULT_INPUT: TuViPersonInput = {
@@ -97,7 +104,9 @@ function getElementTextColor(el: FiveElement, classicPaper: boolean): string {
 export const TuViChartView: React.FC<TuViChartViewProps> = ({
   isDarkTheme,
   userProfile,
-  geminiApiKey
+  geminiApiKey,
+  geminiModel = "auto",
+  onChangeGeminiModel
 }) => {
   const [input, setInput] = useState<TuViPersonInput>(DEFAULT_INPUT);
   const [chart, setChart] = useState<TuViChartResult | null>(null);
@@ -166,7 +175,11 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
   const [phase, setPhase] = useState<Phase>("idle");
   const [statusText, setStatusText] = useState<string>("");
   const [showStars, setShowStars] = useState<boolean>(false);
-  const [deepAnalysis, setDeepAnalysis] = useState<{ analysis: TuViDeepAnalysis; source: "gemini-live" | "builtin" } | null>(null);
+  const [deepAnalysis, setDeepAnalysis] = useState<{
+    analysis: TuViDeepAnalysis;
+    source: "gemini-live" | "builtin";
+    modelUsed?: string;
+  } | null>(null);
   const [visibleAspectCount, setVisibleAspectCount] = useState<number>(0);
   const runIdRef = useRef<number>(0);
 
@@ -216,10 +229,10 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
     setDeepAnalysis(null);
     setVisibleAspectCount(0);
 
-    const cached = !forceRefreshDeep ? getCachedTuViChartAi(generated) : null;
+    const cached = !forceRefreshDeep ? getCachedTuViChartAi(generated, geminiModel) : null;
     const deepPromise = cached
-      ? Promise.resolve({ analysis: cached, source: "gemini-live" as const })
-      : analyzeTuViChartWithGemini(generated, geminiApiKey, forceRefreshDeep);
+      ? Promise.resolve({ analysis: cached, source: "gemini-live" as const, modelUsed: cached.modelUsed })
+      : analyzeTuViChartWithGemini(generated, geminiApiKey, forceRefreshDeep, geminiModel);
 
     // Nhịp 1: An Thiên Bàn & 12 Cung
     setPhase("chart");
@@ -623,7 +636,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
 
         <div className="mt-3.5 grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
           {/* Giờ sinh */}
-          <div className="md:col-span-6">
+          <div className="md:col-span-4">
             <label className={`block text-[11px] font-bold mb-1 ${isDarkTheme ? "text-slate-300" : "text-slate-700"}`}>
               Giờ sinh (Canh giờ Âm lịch)
             </label>
@@ -640,7 +653,26 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
             </select>
           </div>
 
-          <div className="md:col-span-6 flex flex-wrap items-center justify-end gap-2">
+          {/* Chọn mô hình AI luận giải */}
+          <div className="md:col-span-3">
+            <label className={`block text-[11px] font-bold mb-1 ${isDarkTheme ? "text-slate-300" : "text-slate-700"}`}>
+              Mô hình AI luận giải
+            </label>
+            <select
+              value={geminiModel}
+              onChange={(e) => onChangeGeminiModel?.(e.target.value as GeminiModelId)}
+              aria-label="Chọn mô hình AI luận giải lá số"
+              className={`w-full px-2.5 py-2 rounded-xl border text-xs font-bold outline-none ${inputClass}`}
+            >
+              {GEMINI_MODEL_OPTIONS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  🤖 {m.shortLabel} ({m.badge})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-5 flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => runCastChart(false)}
@@ -1001,8 +1033,8 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
                 <h3 className="text-sm sm:text-base font-black">{deepAnalysis.analysis.headline}</h3>
                 <p className={`text-[11px] ${isDarkTheme ? "text-slate-400" : "text-slate-600"}`}>
                   {deepAnalysis.source === "gemini-live"
-                    ? "Luận giải chuyên sâu bằng AI theo đúng các sao đã an trên lá số"
-                    : "Luận giải tổng hợp theo 12 cung, Chính tinh, Tứ Hóa và Đại vận"}
+                    ? `Luận giải 8 chương chuyên sâu bằng ${formatGeminiModelName(deepAnalysis.modelUsed)} theo đầy đủ 108 sao & Tứ Hóa`
+                    : "Luận giải 8 chương toàn diện (Nam Phái • Tam Phương Tứ Chính • Tứ Hóa • Đại Vận & Lưu Niên)"}
                 </p>
               </div>
             </div>

@@ -23,6 +23,8 @@ import {
   CityLocation,
   AppSettings as SettingsState,
   GlassPreset,
+  GEMINI_MODEL_OPTIONS,
+  GeminiModelId,
   DepthPreset,
   BlurPreset,
   RadiusPreset,
@@ -930,6 +932,55 @@ export default function SettingsDialog({
                 >
                   Lưu khóa API
                 </button>
+
+                {/* Chọn mô hình AI mặc định */}
+                <div className="pt-4 border-t border-slate-500/20 space-y-2.5">
+                  <div className={`text-xs font-bold uppercase tracking-wider ${isDarkTheme ? "text-slate-300" : "text-slate-700"}`}>
+                    Mô hình AI Luận Giải Tử Vi &amp; Vận Mệnh
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {GEMINI_MODEL_OPTIONS.map((m) => {
+                      const active = (settings.geminiModel || "auto") === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => update({ geminiModel: m.id as GeminiModelId })}
+                          className={`p-3 rounded-2xl border text-left transition-all flex items-start justify-between gap-2 ${
+                            active
+                              ? isDarkTheme
+                                ? "bg-amber-500/20 border-amber-400/60 text-white"
+                                : "bg-amber-50 border-amber-400 text-slate-900"
+                              : isDarkTheme
+                              ? "bg-white/5 border-white/10 text-slate-200 hover:bg-white/10"
+                              : "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100"
+                          }`}
+                        >
+                          <div>
+                            <div className="text-xs font-black flex items-center gap-1.5">
+                              <span>{m.label}</span>
+                              <span
+                                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                                  active
+                                    ? "bg-amber-500 text-slate-950"
+                                    : isDarkTheme
+                                    ? "bg-white/10 text-amber-300"
+                                    : "bg-amber-100 text-amber-800"
+                                }`}
+                              >
+                                {m.badge}
+                              </span>
+                            </div>
+                            <div className={`text-[11px] mt-0.5 ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
+                              {m.description}
+                            </div>
+                          </div>
+                          {active && <Check className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
 
