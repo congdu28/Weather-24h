@@ -431,6 +431,19 @@ Yêu cầu: Trả về ĐÚNG JSON thuần (không bọc markdown), gồm ĐẦY
 }`;
 }
 
+function isSupportedApiKey(key: string): boolean {
+  const k = key.trim();
+  return k.length >= 20 && (k.startsWith("AIza") || k.startsWith("AQ."));
+}
+
+function buildGenerateContentUrl(modelId: string, apiKey: string): string {
+  const encodedKey = encodeURIComponent(apiKey);
+  if (apiKey.startsWith("AQ.")) {
+    return `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelId}:generateContent?key=${encodedKey}`;
+  }
+  return `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodedKey}`;
+}
+
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return NextResponse.json({ ok: false, error: "Forbidden origin" }, { status: 403 });
@@ -448,14 +461,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Unsupported analysis kind" }, { status: 400 });
   }
 
-  const userKey =
-    typeof body.customApiKey === "string" && body.customApiKey.trim().startsWith("AIza")
-      ? body.customApiKey.trim()
-      : "";
+  const rawUserKey = typeof body.customApiKey === "string" ? body.customApiKey.trim() : "";
+  const userKey = isSupportedApiKey(rawUserKey) ? rawUserKey : "";
   const serverKey = (process.env.GEMINI_API_KEY || "").trim();
   const apiKey = userKey || serverKey;
 
-  if (!apiKey || !apiKey.startsWith("AIza")) {
+  if (!isSupportedApiKey(apiKey)) {
     return NextResponse.json({ ok: false, error: "API key not configured" }, { status: 503 });
   }
 
@@ -488,29 +499,35 @@ export async function POST(request: NextRequest) {
 
   const candidates = buildModelChain(body.preferredModel);
 
+  const callModel = async (modelId: string, withThinking: boolean) => {
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.65,
+      responseMimeType: "application/json"
+    };
+    if (withThinking) {
+      generationConfig.thinkingConfig = {
+        thinkingLevel: "HIGH"
+      };
+    }
+
+    return fetch(buildGenerateContentUrl(modelId, apiKey), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig
+      })
+    });
+  };
+
   for (const candidate of candidates) {
     try {
-      const generationConfig: Record<string, unknown> = {
-        temperature: 0.65,
-        responseMimeType: "application/json"
-      };
-      if (candidate.useThinkingHigh) {
-        generationConfig.thinkingConfig = {
-          thinkingLevel: "HIGH"
-        };
-      }
+      let response = await callModel(candidate.id, candidate.useThinkingHigh);
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${candidate.id}:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig
-          })
-        }
-      );
+      // Nếu endpoint (như Vertex AI v1) không hỗ trợ thinkingConfig ở model này (400), thử lại không dùng thinkingConfig
+      if (!response.ok && response.status === 400 && candidate.useThinkingHigh) {
+        response = await callModel(candidate.id, false);
+      }
 
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
