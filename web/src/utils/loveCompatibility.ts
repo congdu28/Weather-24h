@@ -496,6 +496,86 @@ function computeComplementaryElements(p1: LovePersonSummary, p2: LovePersonSumma
   return results;
 }
 
+const NHAT_CHU_TRAITS: Record<string, { style: string; loveStyle: string; watchOut: string }> = {
+  "Giáp": {
+    style: "trực tính, có chí tiến thủ, thích che chở và đóng vai trò trụ cột",
+    loveStyle: "yêu rõ ràng, trách nhiệm cao, muốn đồng hành đường dài",
+    watchOut: "đôi khi hơi cứng nhắc và khó nhượng bộ khi tự ái bị chạm vào"
+  },
+  "Ất": {
+    style: "mềm mỏng, khéo léo, giàu thẩm mỹ và thích nghi tốt",
+    loveStyle: "tinh tế, quan tâm qua từng hành động nhỏ, cần cảm giác được nâng niu",
+    watchOut: "hay suy nghĩ nhiều trong lòng thay vì nói thẳng ngay từ đầu"
+  },
+  "Bính": {
+    style: "nhiệt huyết, cởi mở, lạc quan và lan tỏa năng lượng tích cực",
+    loveStyle: "yêu nồng nhiệt, hào phóng, thích tạo bất ngờ và sự ấm áp",
+    watchOut: "nóng tính nhất thời, dễ nói nhanh hơn nghĩ lúc căng thẳng"
+  },
+  "Đinh": {
+    style: "sâu sắc, ấm áp, tinh tế và có trực giác rất nhạy",
+    loveStyle: "chung thủy, tình cảm bền bỉ, cần sự thấu hiểu về mặt tinh thần",
+    watchOut: "dễ nhạy cảm và để bụng lâu nếu cảm thấy bị thờ ơ"
+  },
+  "Mậu": {
+    style: "vững chãi, trọng chữ tín, điềm đạm và đáng tin cậy",
+    loveStyle: "chân thành, thực tế, chứng minh tình yêu bằng sự ổn định và chăm lo",
+    watchOut: "hơi chậm thay đổi và ít thể hiện lời ngọt ngào"
+  },
+  "Kỷ": {
+    style: "chu đáo, kiên nhẫn, biết vun vén và sống tình nghĩa",
+    loveStyle: "âm thầm hy sinh, luôn đặt sự êm ấm của người thương lên trên",
+    watchOut: "dễ lo xa và ôm đồm áp lực vào mình"
+  },
+  "Canh": {
+    style: "quyết đoán, nghĩa khí, thẳng thắn và hành động dứt khoát",
+    loveStyle: "yêu mãnh liệt, bảo vệ người mình thương hết lòng",
+    watchOut: "lời nói đôi lúc hơi sắc bén, thiếu sự mềm mại khi góp ý"
+  },
+  "Tân": {
+    style: "chỉn chu, sắc sảo, có gu riêng và đề cao sự tinh tế",
+    loveStyle: "lãng mạn có chọn lọc, cần sự tôn trọng không gian và giá trị cá nhân",
+    watchOut: "khá cầu toàn và dễ để ý chi tiết nhỏ khi bất đồng"
+  },
+  "Nhâm": {
+    style: "phóng khoáng, thông minh, linh hoạt và giàu ý tưởng",
+    loveStyle: "cởi mở, thích cùng người yêu trải nghiệm và phát triển bản thân",
+    watchOut: "cảm xúc thay đổi nhanh, dễ chán sự lặp lại đơn điệu"
+  },
+  "Quý": {
+    style: "nhẹ nhàng, giàu lòng trắc ẩn, sâu lắng và khéo léo",
+    loveStyle: "dịu dàng, dễ đồng cảm, gắn bó sâu sắc về mặt tâm hồn",
+    watchOut: "dễ bị cảm xúc chi phối và hay do dự trước quyết định lớn"
+  }
+};
+
+const ELEMENT_COLORS: Record<FiveElement, string> = {
+  [FiveElement.KIM]: "trắng, bạc, ánh kim, ghi sáng",
+  [FiveElement.MOC]: "xanh lá, xanh ngọc, màu gỗ tự nhiên",
+  [FiveElement.THUY]: "xanh dương, xanh navy, đen",
+  [FiveElement.HOA]: "đỏ đô, cam đất, hồng ấm, tím nhạt",
+  [FiveElement.THO]: "vàng kem, nâu đất, be ấm"
+};
+
+const NUMEROLOGY_WORK_STYLE: Record<number, string> = {
+  1: "dẫn đầu, tự chủ và dám mở lối riêng",
+  2: "hòa giải, kết nối và chăm chút chi tiết",
+  3: "sáng tạo, giao tiếp giỏi và tạo cảm hứng",
+  4: "kỷ luật, tích lũy bền bỉ và quản lý chắc tay",
+  5: "linh hoạt, nắm bắt cơ hội nhanh và thích đổi mới",
+  6: "vun vén gia đình, tận tâm và tạo dựng nền tảng ấm êm",
+  7: "phân tích sâu, tỉnh táo và đầu tư có chọn lọc",
+  8: "tư duy kinh doanh mạnh, quản trị tài chính và mở rộng tài sản",
+  9: "tầm nhìn rộng, nhân hậu và giàu uy tín xã hội",
+  11: "trực giác sắc bén, truyền cảm hứng và nhạy cảm với cơ hội",
+  22: "kiến tạo công trình lớn, kết hợp tầm nhìn với thực thi",
+  33: "nâng đỡ cộng đồng, tạo giá trị bền vững và gia đạo nhân hậu"
+};
+
+function stripDirectionDetail(dir: string): string {
+  return dir.split("(")[0].trim();
+}
+
 export function buildDeepLoveChapters(result: LoveCompatibilityResult): DeepLoveAiAnalysis {
   const { person1: p1, person2: p2 } = result;
   const d1 = p1.fourPillars.dayPillar;
@@ -503,103 +583,222 @@ export function buildDeepLoveChapters(result: LoveCompatibilityResult): DeepLove
   const h1 = p1.fourPillars.hourPillar;
   const h2 = p2.fourPillars.hourPillar;
 
-  const hy1Str = p1.fourPillars.hyDungThan.map((e) => elementLabel(e)).join(", ");
-  const hy2Str = p2.fourPillars.hyDungThan.map((e) => elementLabel(e)).join(", ");
-  const huong1 = p1.profile.gender === "male" ? p1.personalProfile.cungMenh.huongTotNam : p1.personalProfile.cungMenh.huongTotNu;
-  const huong2 = p2.profile.gender === "male" ? p2.personalProfile.cungMenh.huongTotNam : p2.personalProfile.cungMenh.huongTotNu;
-  const commonDirections = huong1.filter((h) => huong2.includes(h));
+  const hy1El = p1.fourPillars.hyDungThan[0] || p1.personalProfile.element;
+  const hy2El = p2.fourPillars.hyDungThan[0] || p2.personalProfile.element;
+  const hy1Str = p1.fourPillars.hyDungThan.map((e) => elementLabel(e)).join(", ") || elementLabel(hy1El);
+  const hy2Str = p2.fourPillars.hyDungThan.map((e) => elementLabel(e)).join(", ") || elementLabel(hy2El);
+
+  // Tách tên hướng gốc (VD: "Đông Bắc") để tìm hướng cát chung chính xác (không bị lệch bởi nhãn Sinh Khí / Phục Vị)
+  const huong1Full = p1.profile.gender === "male" ? p1.personalProfile.cungMenh.huongTotNam : p1.personalProfile.cungMenh.huongTotNu;
+  const huong2Full = p2.profile.gender === "male" ? p2.personalProfile.cungMenh.huongTotNam : p2.personalProfile.cungMenh.huongTotNu;
+  const h1Base = huong1Full.map(stripDirectionDetail);
+  const h2Base = huong2Full.map(stripDirectionDetail);
+  const commonDirections = h1Base.filter((d) => h2Base.includes(d));
+  const sameCungPhiGroup = p1.cungPhiGroup === p2.cungPhiGroup;
 
   const cungPhiDim = result.dimensions.find((d) => d.id === "cung_phi");
   const napAmDim = result.dimensions.find((d) => d.id === "nap_am");
   const canChiDim = result.dimensions.find((d) => d.id === "can_chi");
+  const zodiacDim = result.dimensions.find((d) => d.id === "zodiac");
+  const numDim = result.dimensions.find((d) => d.id === "numerology");
+
+  // Đối chiếu thực tế 2 Nhật Chủ (Can Ngày)
+  const nc1 = p1.fourPillars.nhatChuCan;
+  const nc2 = p2.fourPillars.nhatChuCan;
+  const t1 = NHAT_CHU_TRAITS[nc1] || NHAT_CHU_TRAITS["Giáp"];
+  const t2 = NHAT_CHU_TRAITS[nc2] || NHAT_CHU_TRAITS["Ất"];
+  const canDayHarmony = isCanHarmony(d1.canIndex, d2.canIndex);
+  const canDayClash = isCanClash(d1.canIndex, d2.canIndex);
+  const nc1GenNc2 = elementGenerates(p1.fourPillars.nhatChuElement, p2.fourPillars.nhatChuElement);
+  const nc2GenNc1 = elementGenerates(p2.fourPillars.nhatChuElement, p1.fourPillars.nhatChuElement);
+  const ncOvercome =
+    elementOvercomes(p1.fourPillars.nhatChuElement, p2.fourPillars.nhatChuElement) ||
+    elementOvercomes(p2.fourPillars.nhatChuElement, p1.fourPillars.nhatChuElement);
+
+  const nhatChuRelationText = canDayHarmony
+    ? `Thiên Can Ngày ${nc1} – ${nc2} thuộc cặp Ngũ Hợp: lực hút tâm lý rất tự nhiên, dễ nhường nhịn và thấu hiểu ý nhau.`
+    : nc1GenNc2
+    ? `Nhật Chủ ${nc1} (${elementLabel(p1.fourPillars.nhatChuElement)}) tương sinh cho ${nc2} (${elementLabel(p2.fourPillars.nhatChuElement)}): ${p1.displayName} thường là người chủ động nâng đỡ, tạo cảm giác an toàn cho ${p2.displayName}.`
+    : nc2GenNc1
+    ? `Nhật Chủ ${nc2} (${elementLabel(p2.fourPillars.nhatChuElement)}) tương sinh cho ${nc1} (${elementLabel(p1.fourPillars.nhatChuElement)}): ${p2.displayName} mang lại nguồn năng lượng tiếp sức và xoa dịu rất tốt cho ${p1.displayName}.`
+    : canDayClash || ncOvercome
+    ? `Nhật Chủ ${nc1} (${elementLabel(p1.fourPillars.nhatChuElement)}) và ${nc2} (${elementLabel(p2.fourPillars.nhatChuElement)}) có tính khắc chế: hai cá tính đều rõ nét, dễ tranh luận quan điểm nhưng cũng giúp nhau nhìn ra điểm mù.`
+    : `Nhật Chủ ${nc1} và ${nc2} bình hòa: mối quan hệ phát triển theo nhịp bền bỉ, tôn trọng ranh giới cá nhân của nhau.`;
+
+  // Đối chiếu thực tế Chi Ngày (Cung Phu Thê trong Bát Tự)
+  const dayChiSix = isSixHarmony(d1.chiIndex, d2.chiIndex);
+  const dayChiTri = isTripleHarmony(d1.chiIndex, d2.chiIndex);
+  const dayChiClash = isClash(d1.chiIndex, d2.chiIndex);
+  const dayChiHarm = isHarm(d1.chiIndex, d2.chiIndex);
+  const dayChiPunish = isPunish(d1.chiIndex, d2.chiIndex) || isBreak(d1.chiIndex, d2.chiIndex);
+  const dayChiSame = d1.chiIndex === d2.chiIndex;
+
+  const dayChiRelationText = dayChiSix
+    ? `Chi Ngày ${d1.chi} – ${d2.chi} tạo thành Lục Hợp: cung Phu Thê cực kỳ gắn kết, càng sống chung càng thương và đồng lòng.`
+    : dayChiTri
+    ? `Chi Ngày ${d1.chi} – ${d2.chi} thuộc Tam Hợp: tư duy xây dựng tổ ấm đồng điệu, dễ chia sẻ mục tiêu gia đình.`
+    : dayChiClash
+    ? `Chi Ngày ${d1.chi} – ${d2.chi} ở thế Lục Xung: sinh hoạt chung dễ va chạm thói quen, cần phân chia việc nhà rõ ràng và tránh giữ cái tôi quá lớn.`
+    : dayChiHarm || dayChiPunish
+    ? `Chi Ngày ${d1.chi} – ${d2.chi} có nét Tương Hại/Hình: dễ hiểu lầm từ lời nói nhỏ nhặt nếu không nói rõ suy nghĩ với nhau.`
+    : dayChiSame
+    ? `Hai bạn có cùng Địa Chi Ngày (${d1.chi}): nếp sống và nhịp sinh hoạt tương đồng, dễ hiểu thói quen của nhau nhưng đôi khi cùng bướng một lúc.`
+    : `Chi Ngày ${d1.chi} – ${d2.chi} ở trạng thái Bình Hòa: đời sống vợ chồng êm ả, ít biến động lớn, bền vững theo thời gian.`;
+
+  // Đối chiếu Trụ Giờ (Cung Tử Tức & Hậu Vận)
+  let hourDetail1 = "";
+  let hourDetail2 = "";
+  let hourAdvice = "";
+  if (p1.birthHourFortune.hasBirthHour && p2.birthHourFortune.hasBirthHour && h1 && h2) {
+    const hGen = elementGenerates(h1.napAmElement, h2.napAmElement) || elementGenerates(h2.napAmElement, h1.napAmElement);
+    const hSame = h1.napAmElement === h2.napAmElement;
+    const hOver = elementOvercomes(h1.napAmElement, h2.napAmElement) || elementOvercomes(h2.napAmElement, h1.napAmElement);
+    hourDetail1 = hGen
+      ? `Nạp Âm Trụ Giờ ${h1.napAm} (${elementLabel(h1.napAmElement)}) và ${h2.napAm} (${elementLabel(h2.napAmElement)}) tương sinh: hậu vận từ sau 40 tuổi ngày càng vượng, đường con cái thuận hòa.`
+      : hSame
+      ? `Nạp Âm Trụ Giờ cùng hành ${elementLabel(h1.napAmElement)}: quan điểm nuôi dạy con cái tương đồng, gia đạo về hậu vận ổn định.`
+      : hOver
+      ? `Nạp Âm Trụ Giờ ${h1.napAm} và ${h2.napAm} có tính khắc nhẹ: hai bạn có thể khác cách dạy con (một người nghiêm khắc, một người mềm mỏng), cần thống nhất nguyên tắc trước mặt con.`
+      : `Trụ Giờ ${h1.canChi} và ${h2.canChi} dung hòa, hậu vận vững khi cả hai chủ động tích lũy từ trung vận.`;
+    hourDetail2 = `Đương số ${p1.displayName} vượng hậu vận khi bổ trợ hành ${hy1Str}; ${p2.displayName} vượng phúc khí khi giữ cân bằng hành ${hy2Str}.`;
+    hourAdvice = hOver
+      ? `Khi bàn chuyện con cái và kế hoạch sau tuổi 40, hãy thống nhất riêng giữa hai vợ chồng trước để tránh trái ngược quan điểm.`
+      : `Hậu vận của cặp Trụ Giờ ${h1.canChi} – ${h2.canChi} khá sáng; duy trì thói quen chăm sóc sức khỏe và quỹ dự phòng gia đình sẽ rất an nhàn.`;
+  } else {
+    hourDetail1 = `Vì chưa đủ giờ sinh của cả hai nên phần hậu vận luận từ Trụ Ngày ${d1.canChi} – ${d2.canChi} và Cung Phi ${p1.cungPhi} – ${p2.cungPhi}.`;
+    hourDetail2 = `Bạn có thể bổ sung chính xác giờ sinh của cả hai ở khung nhập liệu phía trên để xem sâu Trụ Giờ (cung Tử Tức & Hậu Vận).`;
+    hourAdvice = `Hãy cập nhật thêm giờ sinh nếu có để hệ thống đối chiếu đủ 4 trụ Năm – Tháng – Ngày – Giờ chính xác hơn.`;
+  }
+
+  const num1 = p1.numerology.lifePathNumber;
+  const num2 = p2.numerology.lifePathNumber;
+  const work1 = NUMEROLOGY_WORK_STYLE[num1] || "cân bằng và bền bỉ";
+  const work2 = NUMEROLOGY_WORK_STYLE[num2] || "thực tế và linh hoạt";
 
   const aspects: DeepLoveAspect[] = [
     {
       id: "duyen_phan",
-      title: "1. Sợi Duyên Phận & Sức Hút Ban Đầu",
-      badge: `${p1.westernZodiac.element} • ${p2.westernZodiac.element}`,
+      title: "1. Sợi Duyên Phận, Nạp Âm & Sức Hút Ban Đầu",
+      badge: `${napAmDim?.badge || "Nạp Âm"} • ${canChiDim?.badge || "Can Chi"}`,
       icon: "💕",
-      summary: `${p1.displayName} (${p1.westernZodiac.name}, Số ${p1.numerology.lifePathNumber}) và ${p2.displayName} (${p2.westernZodiac.name}, Số ${p2.numerology.lifePathNumber}) kết nối qua sự giao thoa giữa tuổi ${p1.personalProfile.canChi} và ${p2.personalProfile.canChi}.`,
+      summary: `${p1.displayName} (${p1.personalProfile.canChi} • ${p1.personalProfile.napAm}) gặp ${p2.displayName} (${p2.personalProfile.canChi} • ${p2.personalProfile.napAm}) tạo nên nhân duyên ở mức ${napAmDim?.badge || "Bình Hòa"}.`,
       details: [
-        `Tuổi năm sinh ở mức ${canChiDim?.badge || "Bình Hòa"}: ${p1.displayName} thuộc nhóm Tam Hợp ${p1.personalProfile.tamHop.join("-")}, Lục Hợp ${p1.personalProfile.lucHop}; ${p2.displayName} thuộc nhóm Tam Hợp ${p2.personalProfile.tamHop.join("-")}.`,
-        `Năng lượng Cung Hoàng Đạo (${p1.westernZodiac.symbol} ${p1.westernZodiac.name} & ${p2.westernZodiac.symbol} ${p2.westernZodiac.name}) tạo nên nhịp cảm xúc ${p1.westernZodiac.element === p2.westernZodiac.element ? "đồng điệu ngay từ những lần trò chuyện đầu" : "bù trừ thú vị, càng tìm hiểu càng khám phá thêm nhiều điểm mới"}.`
+        napAmDim?.summary || `Mệnh ${elementLabel(p1.personalProfile.element)} kết hợp Mệnh ${elementLabel(p2.personalProfile.element)}.`,
+        canChiDim?.summary || `Tuổi ${p1.personalProfile.canChi} và ${p2.personalProfile.canChi} có nhịp tương tác riêng.`,
+        `Cung Hoàng Đạo ${p1.westernZodiac.symbol} ${p1.westernZodiac.name} (${p1.westernZodiac.element}) & ${p2.westernZodiac.symbol} ${p2.westernZodiac.name} (${p2.westernZodiac.element}): ${zodiacDim?.summary || "tạo sức hút bổ trợ cho nhau."}`
       ],
-      advice: "Hãy giữ sự tò mò và lắng nghe cảm xúc thật của đối phương như những ngày đầu mới quen."
+      advice:
+        napAmDim?.status === "caution" || canChiDim?.status === "caution"
+          ? `Vì Nạp Âm/Can Chi có điểm xung khắc nhẹ, giai đoạn đầu nên tìm hiểu chậm rãi, tôn trọng khác biệt thay vì vội ép đối phương giống mình.`
+          : `Nền tảng duyên phận giữa tuổi ${p1.personalProfile.canChi} và ${p2.personalProfile.canChi} khá thuận — hãy tận dụng sự đồng điệu ban đầu để xây dựng niềm tin bền chặt.`
     },
     {
-      id: "tinh_cach_giao_tiep",
-      title: "2. Tính Cách Cốt Lõi & Cách Xử Lý Bất Đồng",
-      badge: `Nhật Chủ ${p1.fourPillars.nhatChuCan} - ${p2.fourPillars.nhatChuCan}`,
-      icon: "🗣️",
-      summary: `Xét theo Nhật Chủ (Can Ngày sinh): ${p1.displayName} mang khí chất ${p1.fourPillars.nhatChuCan} (${p1.fourPillars.nhatChuStrength}), còn ${p2.displayName} mang khí chất ${p2.fourPillars.nhatChuCan} (${p2.fourPillars.nhatChuStrength}).`,
+      id: "bu_tru_battu",
+      title: "2. Bù Trừ Tứ Trụ Bát Tự & Hỷ Dụng Thần",
+      badge: `Hỷ Thần ${hy1Str} • ${hy2Str}`,
+      icon: "☯️",
+      summary: `${p1.displayName} cần bổ trợ hành ${hy1Str} (${p1.fourPillars.nhatChuStrength}); ${p2.displayName} cần bổ trợ hành ${hy2Str} (${p2.fourPillars.nhatChuStrength}).`,
       details: [
-        `${p1.displayName} có bản tính ${p1.fourPillars.nhatChuStrength === "Thân Vượng" ? "chủ động, quyết đoán và giàu năng lượng" : p1.fourPillars.nhatChuStrength === "Thân Nhược" ? "tinh tế, giàu cảm xúc và đề cao sự an toàn" : "ôn hòa, linh hoạt và biết cân bằng"}.`,
-        `${p2.displayName} có bản tính ${p2.fourPillars.nhatChuStrength === "Thân Vượng" ? "mạnh mẽ, thẳng thắn và thích dẫn dắt" : p2.fourPillars.nhatChuStrength === "Thân Nhược" ? "nhạy bén, chu đáo và giàu sự thấu cảm" : "điềm tĩnh, khéo léo trong ứng xử"}.`
+        ...result.complementaryElements,
+        `Trụ Tháng (môi trường trưởng thành & gia phong): ${p1.fourPillars.monthPillar.canChi} kết hợp ${p2.fourPillars.monthPillar.canChi} cho thấy hai bạn cần tôn trọng nếp nhà và cách ứng xử với gia đình hai bên.`
       ],
-      advice: "Khi tranh luận, tránh nói lời lúc nóng giận; hãy cho nhau 15 phút lắng lại rồi trao đổi thẳng thắn trên tinh thần tôn trọng."
+      advice:
+        hy1El === p2.personalProfile.element || hy2El === p1.personalProfile.element
+          ? `Hai bạn có sự bù trừ ngũ hành trực tiếp — ở cạnh nhau lâu dài sẽ tự nhiên tiếp thêm vượng khí và sự bình an cho đối phương.`
+          : `Nên bổ sung yếu tố hành ${elementLabel(hy1El)} và ${elementLabel(hy2El)} vào không gian sống chung để tăng cường sự hài hòa của cả hai lá số.`
     },
     {
-      id: "hon_nhan_giadao",
-      title: "3. Đời Sống Hôn Nhân & Cung Phu Thê",
+      id: "cung_phi_bat_trach",
+      title: "3. Cung Phi Bát Trạch & Du Niên Hôn Nhân",
       badge: cungPhiDim?.badge || "Bát Trạch",
       icon: "🏡",
-      summary: `Trụ Ngày (Cung Phu Thê) là ${d1.canChi} kết hợp ${d2.canChi}, đồng thời Cung Phi ${p1.cungPhi} và ${p2.cungPhi} tạo thành cung ${cungPhiDim?.badge || "Bình Hòa"}.`,
+      summary: `Cung Phi ${p1.cungPhi} (${p1.cungPhiGroup}) kết hợp ${p2.cungPhi} (${p2.cungPhiGroup}) tạo thành cung ${cungPhiDim?.badge || "Bình Hòa"}, đồng thời Trụ Ngày (Cung Phu Thê) là ${d1.canChi} – ${d2.canChi}.`,
       details: [
-        `Bản mệnh Nạp Âm ${p1.personalProfile.napAm} (${elementLabel(p1.personalProfile.element)}) và ${p2.personalProfile.napAm} (${elementLabel(p2.personalProfile.element)}) ở trạng thái ${napAmDim?.badge || "Bình Hòa"}.`,
-        cungPhiDim?.summary || "Hai bạn cần cùng nhau xây dựng thói quen sinh hoạt chung ổn định."
+        cungPhiDim?.summary || `Hai cung ${p1.cungPhi} và ${p2.cungPhi} tạo nên nhịp sinh hoạt riêng.`,
+        dayChiRelationText,
+        sameCungPhiGroup
+          ? `Đặc biệt thuận lợi: cả hai cùng thuộc nhóm ${p1.cungPhiGroup}, có tới ${commonDirections.length} hướng cát trùng nhau (${commonDirections.join(", ")}) nên chọn nhà và bố trí nội thất rất dễ đồng thuận.`
+          : `Hai bạn thuộc 2 nhóm khác nhau (${p1.cungPhiGroup} và ${p2.cungPhiGroup}), cần khéo léo dung hòa hướng cửa chính và hướng bếp khi lập gia đình.`
       ],
-      advice: cungPhiDim?.advice || "Cùng chia sẻ việc nhà và trách nhiệm gia đình là chìa khóa giữ hạnh phúc."
+      advice:
+        cungPhiDim?.advice ||
+        (dayChiClash
+          ? `Do Chi Ngày ${d1.chi} – ${d2.chi} có nét xung, hãy giữ nguyên tắc "không tranh cãi chuyện lớn khi đang mệt" để bảo vệ hòa khí gia đạo.`
+          : `Cung Phu Thê và Bát Trạch khá hài hòa — cùng nhau duy trì bữa cơm chung và chia sẻ việc nhà sẽ giúp tổ ấm ngày càng bền vững.`)
+    },
+    {
+      id: "tinh_cach_tam_ly",
+      title: "4. Tâm Lý, Nhật Chủ & Cách Xử Lý Bất Đồng",
+      badge: `Nhật Chủ ${nc1} – ${nc2}`,
+      icon: "🗣️",
+      summary: nhatChuRelationText,
+      details: [
+        `${p1.displayName} (Nhật Chủ ${nc1} • ${p1.fourPillars.nhatChuStrength}): ${t1.style}; khi yêu ${t1.loveStyle}; điểm cần lưu ý là ${t1.watchOut}.`,
+        `${p2.displayName} (Nhật Chủ ${nc2} • ${p2.fourPillars.nhatChuStrength}): ${t2.style}; khi yêu ${t2.loveStyle}; điểm cần lưu ý là ${t2.watchOut}.`,
+        `Thần Số Học (Số ${num1} & Số ${num2}): ${numDim?.summary || "hai nhịp sống có thể bổ trợ cho nhau nếu giao tiếp cởi mở."}`
+      ],
+      advice:
+        canDayClash || ncOvercome
+          ? `Khi ${p1.displayName} (${nc1}) và ${p2.displayName} (${nc2}) bất đồng, nên chuyển sang nhắn tin hoặc nói chuyện sau khi đã bình tĩnh — tránh để ${t1.watchOut} va chạm với ${t2.watchOut}.`
+          : `Tương tác giữa Nhật Chủ ${nc1} và ${nc2} khá êm ái; chỉ cần ${p1.displayName} chú ý đừng ${t1.watchOut}, còn ${p2.displayName} tránh ${t2.watchOut} là tình cảm sẽ rất sâu sắc.`
     },
     {
       id: "tai_loc_su_nghiep",
-      title: "4. Tài Lộc, Sự Nghiệp & Hỷ Dụng Thần",
-      badge: "Tài Vận Đôi",
+      title: "5. Tài Lộc, Làm Ăn & Cộng Hưởng Sự Nghiệp",
+      badge: `Số ${num1} • Số ${num2}`,
       icon: "🪙",
-      summary: `${p1.displayName} cần bổ sung hành ${hy1Str || elementLabel(p1.personalProfile.element)} để vượng vận, trong khi ${p2.displayName} cần hành ${hy2Str || elementLabel(p2.personalProfile.element)}.`,
+      summary: `Kết hợp phong cách Số ${num1} (${work1}) của ${p1.displayName} và Số ${num2} (${work2}) của ${p2.displayName} tạo nên mô hình cộng hưởng tài chính riêng.`,
       details: [
-        ...result.complementaryElements,
-        `Số Chủ Đạo ${p1.numerology.lifePathNumber} kết hợp Số ${p2.numerology.lifePathNumber} cho thấy ${p1.numerology.lifePathNumber === p2.numerology.lifePathNumber ? "cùng chung chí hướng phát triển" : "có thể phân công vai trò rõ ràng: một người hoạch định, một người triển khai"}.`
+        `${p1.displayName} mạnh về kiểu ${work1}; ${p2.displayName} mạnh về kiểu ${work2}.`,
+        num1 === num2
+          ? `Cùng Số Chủ Đạo ${num1}: rất dễ thống nhất tầm nhìn kiếm tiền, nhưng cần phân vai rõ ai giữ quỹ dự phòng, ai phát triển cơ hội để tránh trùng lặp.`
+          : `Khác Số Chủ Đạo (${num1} & ${num2}): bổ sung góc nhìn cực tốt khi làm ăn hoặc quản lý tài sản gia đình — một người thiên chiến lược, một người giữ nhịp ổn định.`,
+        `Hành vượng tài chung cần chú trọng: ${hy1Str} (cho ${p1.displayName}) và ${hy2Str} (cho ${p2.displayName}).`
       ],
-      advice: "Nên minh bạch tài chính chung và thống nhất mục tiêu tiết kiệm, đầu tư dài hạn."
+      advice:
+        p1.fourPillars.nhatChuStrength === "Thân Vượng" && p2.fourPillars.nhatChuStrength === "Thân Vượng"
+          ? `Cả hai đều có cá tính mạnh trong quyết định tiền bạc — nên lập 1 quỹ chung cho mục tiêu lớn và giữ quỹ riêng nhỏ để cả hai đều thấy thoải mái.`
+          : `Hãy tận dụng thế mạnh ${work1} của ${p1.displayName} kết hợp ${work2} của ${p2.displayName} để phân công quản lý chi tiêu và đầu tư dài hạn.`
     },
     {
       id: "con_cai_hau_van",
-      title: "5. Đường Con Cái & Hậu Vận Về Sau",
-      badge: !p1.fourPillars.hourPillar || !p2.fourPillars.hourPillar ? "Tham khảo" : "Trụ Giờ",
+      title: "6. Đường Con Cái & Hậu Vận Về Sau",
+      badge: !h1 || !h2 ? "Tham khảo" : `Trụ Giờ ${h1.canChi} • ${h2.canChi}`,
       icon: "🌱",
       summary:
         p1.birthHourFortune.hasBirthHour && p2.birthHourFortune.hasBirthHour && h1 && h2
           ? `Trụ Giờ (cung Tử Tức & Hậu vận) của ${p1.displayName} là ${h1.canChi} (${h1.napAm}) và ${p2.displayName} là ${h2.canChi} (${h2.napAm}).`
-          : "Một hoặc cả hai chưa xác định chính xác giờ sinh nên phần hậu vận được luận dựa trên Trụ Ngày và Cung Phi tổng thể.",
-      details: [
-        `${p1.displayName} bước vào hậu vận ổn định hơn khi cân bằng được hành ${hy1Str || elementLabel(p1.personalProfile.element)}.`,
-        `${p2.displayName} có nền tảng gia đạo vững vàng nếu duy trì sự gắn kết với gia đình hai bên.`
-      ],
-      advice: "Chăm sóc sức khỏe tinh thần và thể chất đều đặn từ sớm giúp hậu vận của cả hai luôn an yên."
+          : `Luận hậu vận qua Trụ Ngày ${d1.canChi} – ${d2.canChi} và nền tảng Cung Phi ${p1.cungPhi} – ${p2.cungPhi}.`,
+      details: [hourDetail1, hourDetail2],
+      advice: hourAdvice
     },
     {
       id: "hoa_giai_phong_thuy",
-      title: "6. Phong Thủy Nhà Cửa & Hóa Giải Xung Khắc",
-      badge: commonDirections.length > 0 ? `Hợp ${commonDirections[0]}` : "Dung hòa",
+      title: "7. Phong Thủy Nhà Cửa, Màu Sắc & Hóa Giải",
+      badge: sameCungPhiGroup ? `Cùng ${p1.cungPhiGroup}` : "Dung hòa Đông - Tây",
       icon: "🧭",
-      summary:
-        commonDirections.length > 0
-          ? `Hai bạn có điểm chung về hướng cát lợi: ${commonDirections.join(", ")} — rất thuận để chọn hướng nhà, hướng cửa chính hoặc hướng giường ngủ.`
-          : `${p1.displayName} (${p1.cungPhiGroup}) hợp hướng ${huong1.slice(0, 2).join(", ")}; ${p2.displayName} (${p2.cungPhiGroup}) hợp hướng ${huong2.slice(0, 2).join(", ")}.`,
+      summary: sameCungPhiGroup
+        ? `Cả ${p1.displayName} và ${p2.displayName} đều thuộc ${p1.cungPhiGroup} — sở hữu chung các hướng đại cát: ${commonDirections.join(", ")}.`
+        : `${p1.displayName} (${p1.cungPhiGroup}) hợp ${h1Base.slice(0, 2).join(", ")}; ${p2.displayName} (${p2.cungPhiGroup}) hợp ${h2Base.slice(0, 2).join(", ")}.`,
       details: [
-        commonDirections.length > 0
-          ? `Ưu tiên bố trí giường ngủ hoặc bàn làm việc quay về hướng ${commonDirections[0]} để tăng sinh khí.`
-          : `Vì hai bạn khác nhóm Đông/Tây Tứ Mệnh, nên chọn hướng cửa chính theo người trụ cột (${p1.profile.gender === "male" ? p1.displayName : p2.displayName}) và hướng bếp theo người còn lại để cân bằng.`,
-        `Màu sắc dung hòa không gian sống: kết hợp nhẹ nhàng tông màu thuộc hành ${hy1Str || elementLabel(p1.personalProfile.element)} và ${hy2Str || elementLabel(p2.personalProfile.element)}.`
+        sameCungPhiGroup
+          ? `Rất thuận chọn hướng nhà, hướng cửa chính và đầu giường quay về ${commonDirections[0]} hoặc ${commonDirections[1] || commonDirections[0]} để kích hoạt vượng khí cho cả hai.`
+          : `Vì hai bạn khác nhóm Đông/Tây Tứ Mệnh, nên chọn hướng cửa chính theo ${p1.profile.gender === "male" ? p1.displayName : p2.displayName} (${p1.profile.gender === "male" ? h1Base[0] : h2Base[0]}) và hướng bếp/bàn làm việc theo ${p1.profile.gender === "male" ? p2.displayName : p1.displayName} (${p1.profile.gender === "male" ? h2Base[0] : h1Base[0]}) để cân bằng âm dương.`,
+        `Bảng màu sắc vượng khí cho không gian sống: phối hợp tông ${ELEMENT_COLORS[hy1El]} (bổ hành ${elementLabel(hy1El)}) cùng điểm nhấn ${ELEMENT_COLORS[hy2El]} (bổ hành ${elementLabel(hy2El)}).`,
+        cungPhiDim?.status === "caution"
+          ? `Do Cung Phi ở thế ${cungPhiDim.badge}, có thể hóa giải bằng cách đặt bếp tọa hung hướng cát, ưu tiên cây xanh/ánh sáng tự nhiên và chọn năm/tháng cưới hợp cả hai tuổi.`
+          : `Cung Phi ở trạng thái cát (${cungPhiDim?.badge || "Tốt"}), chỉ cần giữ nhà cửa thông thoáng và phòng ngủ gọn gàng là vượng khí tự hội tụ.`
       ],
-      advice: "Phong thủy tốt nhất trong gia đình luôn bắt đầu từ sự sạch sẽ, nhiều ánh sáng tự nhiên và lời nói ấm áp mỗi ngày."
+      advice: sameCungPhiGroup
+        ? `Lợi thế cùng thuộc ${p1.cungPhiGroup} giúp hai bạn dễ đồng nhất phong thủy — hãy ưu tiên hướng ${commonDirections[0]} và gam màu ${ELEMENT_COLORS[hy1El].split(",")[0]} cho phòng ngủ chính.`
+        : `Áp dụng nguyên tắc "cửa chính hợp một người, bếp và giường bổ trợ người còn lại" sẽ hóa giải rất hiệu quả sự khác biệt Đông – Tây Tứ Mệnh.`
     }
   ];
 
   return {
-    headline: `${result.verdictTitle}: Luận Giải Chi Tiết ${p1.displayName} & ${p2.displayName}`,
+    headline: `${result.verdictTitle}: Luận Giải 7 Phương Pháp (${p1.displayName} & ${p2.displayName})`,
     compatibilityScore: result.totalScore,
-    executiveSummary: `Dựa trên đầy đủ 4 trụ Giờ - Ngày - Tháng - Năm sinh (${p1.fourPillars.yearPillar.canChi}/${p1.fourPillars.dayPillar.canChi} và ${p2.fourPillars.yearPillar.canChi}/${p2.fourPillars.dayPillar.canChi}), Cung Phi ${p1.cungPhi} - ${p2.cungPhi} và Hỷ Dụng Thần, hai bạn đạt ${result.totalScore}/100 điểm (${result.verdictBadge}).`,
+    executiveSummary: `Đối chiếu đầy đủ 7 phương pháp cho ${p1.displayName} (${p1.fourPillars.yearPillar.canChi} • Nhật Chủ ${nc1} • ${p1.cungPhi}) và ${p2.displayName} (${p2.fourPillars.yearPillar.canChi} • Nhật Chủ ${nc2} • ${p2.cungPhi}): tổng điểm ${result.totalScore}/100 (${result.verdictBadge}).`,
     aspects
   };
 }
