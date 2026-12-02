@@ -518,7 +518,7 @@ export default function Home() {
       />
 
       {/* Main Container (z-10) */}
-      <main className="relative z-10 max-w-6xl mx-auto px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 space-y-4 sm:space-y-6">
+      <main className="relative z-10 max-w-7xl mx-auto px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 space-y-4 sm:space-y-6">
         {/* Quick Bar: Favorite Cities & GPS */}
         {activeTab === "weather" && (
           <FavoriteCitiesQuickBar
@@ -716,8 +716,8 @@ export default function Home() {
       )}
 
       {/* Footer */}
-      <footer className="relative z-0 mt-12 border-t border-slate-500/20 pt-6 pb-8 text-xs max-w-6xl mx-auto px-4">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 max-w-5xl mx-auto">
+      <footer className="relative z-0 mt-12 border-t border-slate-500/20 pt-6 pb-8 text-xs max-w-7xl mx-auto px-4 md:px-6">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
               ☀️

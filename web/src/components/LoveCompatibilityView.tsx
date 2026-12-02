@@ -663,26 +663,26 @@ export const LoveCompatibilityView: React.FC<LoveCompatibilityViewProps> = ({
                 {deepAnalysis.analysis.aspects.slice(0, visibleChapterCount).map((asp) => (
                   <div
                     key={asp.id}
-                    className={`p-4 rounded-2xl border animate-in fade-in slide-in-from-bottom-2 duration-300 ${subCardBg}`}
+                    className={`p-5 rounded-2xl border animate-in fade-in slide-in-from-bottom-2 duration-300 ${subCardBg}`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <h5 className="text-xs sm:text-sm font-black flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <h5 className="text-sm sm:text-base font-black flex items-center gap-1.5">
                         <span>{asp.icon}</span>
                         {asp.title}
                       </h5>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 shrink-0">
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-500 shrink-0">
                         {asp.badge}
                       </span>
                     </div>
-                    <p className={`text-xs mb-2 font-medium ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
+                    <p className={`text-sm leading-relaxed mb-2.5 font-semibold ${isDarkTheme ? "text-slate-100" : "text-slate-800"}`}>
                       {asp.summary}
                     </p>
-                    <ul className={`text-[11px] space-y-1 mb-2.5 ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
+                    <ul className={`text-sm leading-relaxed space-y-2 mb-3 ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
                       {asp.details.map((d, idx) => (
                         <li key={idx}>• {d}</li>
                       ))}
                     </ul>
-                    <div className={`text-[11px] pt-2 border-t ${isDarkTheme ? "border-white/10 text-amber-300" : "border-slate-200 text-amber-800"}`}>
+                    <div className={`text-sm font-medium pt-2.5 border-t ${isDarkTheme ? "border-white/10 text-amber-300" : "border-slate-200 text-amber-800"}`}>
                       <strong>Gợi ý:</strong> {asp.advice}
                     </div>
                   </div>

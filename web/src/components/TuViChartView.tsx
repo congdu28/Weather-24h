@@ -1054,34 +1054,34 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
             </button>
           </div>
 
-          <p className={`text-xs sm:text-sm leading-relaxed mb-4 p-3.5 rounded-2xl border ${subCardBg}`}>
+          <p className={`text-sm leading-relaxed mb-4 p-4 rounded-2xl border ${subCardBg}`}>
             {deepAnalysis.analysis.executiveSummary}
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {deepAnalysis.analysis.aspects.slice(0, visibleAspectCount).map((aspect) => (
               <div
                 key={aspect.id}
-                className={`p-4 rounded-2xl border animate-in fade-in slide-in-from-bottom-2 duration-300 ${subCardBg}`}
+                className={`p-5 rounded-2xl border animate-in fade-in slide-in-from-bottom-2 duration-300 ${subCardBg}`}
               >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="font-black text-xs sm:text-sm flex items-center gap-1.5">
+                <div className="flex items-start justify-between gap-2 mb-2.5">
+                  <div className="font-black text-sm sm:text-base flex items-center gap-1.5">
                     <span>{aspect.icon}</span>
                     <span>{aspect.title}</span>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/25 shrink-0">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25 shrink-0">
                     {aspect.badge}
                   </span>
                 </div>
-                <p className={`text-xs leading-relaxed mb-2 ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
+                <p className={`text-sm font-medium leading-relaxed mb-2.5 ${isDarkTheme ? "text-slate-100" : "text-slate-800"}`}>
                   {aspect.summary}
                 </p>
-                <ul className="space-y-1 mb-2.5">
+                <ul className="space-y-2 mb-3">
                   {aspect.details.map((d, idx) => (
                     <li
                       key={idx}
-                      className={`text-[11px] leading-relaxed flex items-start gap-1.5 ${
-                        isDarkTheme ? "text-slate-300" : "text-slate-600"
+                      className={`text-sm leading-relaxed flex items-start gap-1.5 ${
+                        isDarkTheme ? "text-slate-200" : "text-slate-700"
                       }`}
                     >
                       <span className="text-amber-500 font-bold">•</span>
@@ -1090,7 +1090,7 @@ export const TuViChartView: React.FC<TuViChartViewProps> = ({
                   ))}
                 </ul>
                 <div
-                  className={`text-[11px] font-semibold pt-2 border-t ${
+                  className={`text-sm font-semibold pt-2.5 border-t ${
                     isDarkTheme ? "border-white/10 text-amber-300" : "border-slate-200 text-amber-800"
                   }`}
                 >

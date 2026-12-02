@@ -138,7 +138,7 @@ export default function Header({
             : "bg-white/80 border-slate-200/80 text-slate-900 shadow-sm"
         }`}
       >
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           {/* Logo / App Name đồng bộ tuyệt đối với APK Android */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl overflow-hidden shadow-lg shadow-blue-500/20 border border-white/20 bg-slate-900 shrink-0">

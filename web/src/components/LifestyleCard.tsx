@@ -77,7 +77,7 @@ export default function LifestyleCard({ items, isDarkTheme = true }: Props) {
               </span>
             </div>
 
-            <p className={`text-[11px] mt-2.5 line-clamp-2 leading-relaxed ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
+            <p className={`text-xs mt-2.5 line-clamp-2 leading-relaxed font-medium ${isDarkTheme ? "text-slate-200" : "text-slate-700"}`}>
               {item.description}
             </p>
           </div>

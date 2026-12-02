@@ -43,8 +43,8 @@ export default function WeatherMetricsGrid({
     isDarkTheme ? "text-slate-200 font-semibold" : "text-slate-700 font-medium"
   }`;
 
-  const subTextStyle = `text-[11px] mt-1 ${
-    isDarkTheme ? "text-slate-300" : "text-slate-600"
+  const subTextStyle = `text-xs mt-1.5 leading-relaxed font-medium ${
+    isDarkTheme ? "text-slate-200" : "text-slate-700"
   }`;
 
   return (

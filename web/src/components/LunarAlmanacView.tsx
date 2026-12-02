@@ -2285,13 +2285,13 @@ export default function LunarAlmanacView({
                           }`}
                         >
                           <div className="space-y-2.5">
-                            <div className="flex items-start justify-between gap-2 pb-2 border-b border-black/5 dark:border-white/10">
-                              <h4 className="text-sm font-black flex items-center gap-2 text-amber-500 dark:text-amber-300">
-                                <span className="text-base">{aspect.icon}</span>
+                            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-black/5 dark:border-white/10">
+                              <h4 className="text-base font-black flex items-center gap-2 text-amber-600 dark:text-amber-300">
+                                <span className="text-lg">{aspect.icon}</span>
                                 <span>{aspect.title}</span>
                               </h4>
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
+                                className={`text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0 border ${
                                   isDarkTheme
                                     ? "bg-white/10 text-slate-200 border-white/15"
                                     : "bg-slate-100 text-slate-700 border-slate-200"
@@ -2301,11 +2301,11 @@ export default function LunarAlmanacView({
                               </span>
                             </div>
 
-                            <p className={`text-xs leading-relaxed font-semibold ${isDarkTheme ? "text-slate-100" : "text-slate-800"}`}>
+                            <p className={`text-sm leading-relaxed font-semibold ${isDarkTheme ? "text-slate-100" : "text-slate-900"}`}>
                               {aspect.summary}
                             </p>
 
-                            <ul className="space-y-1.5 text-xs">
+                            <ul className="space-y-2 text-sm">
                               {aspect.details.map((line, i) => (
                                 <li
                                   key={i}

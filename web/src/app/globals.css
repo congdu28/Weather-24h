@@ -47,7 +47,7 @@ html.dark {
 }
 
 html {
-  font-size: 15px;
+  font-size: 15.5px;
   scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -60,9 +60,45 @@ html {
   }
 }
 
+/* Tối ưu cỡ chữ đọc thoải mái trên Desktop (cân đối toàn trang, không vỡ layout) */
 @media (min-width: 1024px) {
   html {
-    font-size: 16.5px;
+    font-size: 17px;
+  }
+
+  :root {
+    --text-xs: 0.88rem;
+    --text-xs--line-height: 1.5;
+    --text-sm: 0.98rem;
+    --text-sm--line-height: 1.55;
+    --text-base: 1.06rem;
+    --text-base--line-height: 1.6;
+  }
+
+  /* Nâng sàn các cỡ chữ px cố định quá nhỏ trên màn hình Desktop */
+  [class*="text-[9px]"],
+  [class*="text-[9.5px]"] {
+    font-size: 12px !important;
+  }
+
+  [class*="text-[10px]"],
+  [class*="text-[10.5px]"] {
+    font-size: 13px !important;
+  }
+
+  [class*="text-[11px]"],
+  [class*="text-[11.5px]"] {
+    font-size: 14px !important;
+  }
+
+  [class*="text-[12px]"] {
+    font-size: 14.5px !important;
+  }
+}
+
+@media (min-width: 1440px) {
+  html {
+    font-size: 17.5px;
   }
 }
 
