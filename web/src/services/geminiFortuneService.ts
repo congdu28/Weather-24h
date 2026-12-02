@@ -12,11 +12,15 @@ const LOVE_CACHE_KEY_PREFIX = "weather24h_gemini_love_v2_";
 const TUVI_CACHE_KEY_PREFIX = "weather24h_gemini_tuvi_v2_";
 
 const MODEL_DISPLAY_NAMES: Record<string, string> = {
-  "gemini-4-hydrogen": "Gemini 4 Hydrogen",
   "gemini-4-neon": "Gemini 4 Neon",
+  "gemini-4-hydrogen": "Gemini 4 Hydrogen",
   "gemini-3.8-flash": "Gemini 3.8 Flash",
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
-  "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite"
+  "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
+  "gemini-2.5-pro": "Gemini 2.5 Pro",
+  "gemini-2.5-flash": "Gemini 2.5 Flash",
+  "gemini-2.5-flash-lite": "Gemini 2.5 Flash-Lite",
+  "gemini-2.0-flash": "Gemini 2.0 Flash"
 };
 
 export function formatGeminiModelName(modelId?: string): string {

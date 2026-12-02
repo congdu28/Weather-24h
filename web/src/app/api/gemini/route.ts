@@ -6,17 +6,25 @@ interface ModelCandidate {
 }
 
 const MODEL_CATALOG: Record<string, ModelCandidate> = {
-  "gemini-4-hydrogen": { id: "gemini-4-hydrogen", useThinkingHigh: true },
   "gemini-4-neon": { id: "gemini-4-neon", useThinkingHigh: true },
+  "gemini-4-hydrogen": { id: "gemini-4-hydrogen", useThinkingHigh: true },
   "gemini-3.8-flash": { id: "gemini-3.8-flash", useThinkingHigh: true },
   "gemini-3.5-flash-lite": { id: "gemini-3.5-flash-lite", useThinkingHigh: false },
-  "gemini-3.1-flash-lite": { id: "gemini-3.1-flash-lite", useThinkingHigh: false }
+  "gemini-3.1-flash-lite": { id: "gemini-3.1-flash-lite", useThinkingHigh: false },
+  "gemini-2.5-pro": { id: "gemini-2.5-pro", useThinkingHigh: false },
+  "gemini-2.5-flash": { id: "gemini-2.5-flash", useThinkingHigh: false },
+  "gemini-2.5-flash-lite": { id: "gemini-2.5-flash-lite", useThinkingHigh: false },
+  "gemini-2.0-flash": { id: "gemini-2.0-flash", useThinkingHigh: false }
 };
 
 const DEFAULT_FALLBACK_ORDER: string[] = [
   "gemini-4-neon",
   "gemini-4-hydrogen",
   "gemini-3.8-flash",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite"
 ];
@@ -520,6 +528,8 @@ export async function POST(request: NextRequest) {
     });
   };
 
+  let lastFailure = "";
+
   for (const candidate of candidates) {
     try {
       let response = await callModel(candidate.id, candidate.useThinkingHigh);
@@ -530,6 +540,9 @@ export async function POST(request: NextRequest) {
       }
 
       if (!response.ok) {
+        const errText = await response.text().catch(() => "");
+        const shortMsg = errText.replace(/\s+/g, " ").slice(0, 140);
+        lastFailure = `${candidate.id}: HTTP ${response.status} ${shortMsg}`;
         if (response.status === 401 || response.status === 403) {
           break;
         }
@@ -543,16 +556,24 @@ export async function POST(request: NextRequest) {
           .join("")
           .trim() || "";
 
-      if (!rawText) continue;
+      if (!rawText) {
+        lastFailure = `${candidate.id}: empty response`;
+        continue;
+      }
 
       const parsed = parseJsonResponse(rawText);
       if (parsed && Array.isArray(parsed.aspects) && parsed.aspects.length >= minAspects) {
         return NextResponse.json({ ok: true, data: parsed, modelUsed: candidate.id });
       }
-    } catch {
+      lastFailure = `${candidate.id}: invalid aspect count`;
+    } catch (e) {
+      lastFailure = `${candidate.id}: ${e instanceof Error ? e.message : "network error"}`;
       continue;
     }
   }
 
-  return NextResponse.json({ ok: false, error: "AI analysis unavailable" }, { status: 503 });
+  return NextResponse.json(
+    { ok: false, error: "AI analysis unavailable", detail: lastFailure },
+    { status: 503 }
+  );
 }
