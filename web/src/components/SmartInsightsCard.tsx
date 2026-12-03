@@ -13,11 +13,14 @@ import {
   Lightbulb
 } from "lucide-react";
 
+import { convertTemp, convertTempDiff, TempUnit, tempUnitSymbol } from "../utils/weatherUnits";
+
 interface Props {
   current: CurrentWeather;
   todayForecast?: DailyForecast;
   hourly?: HourlyForecast[];
   isDarkTheme?: boolean;
+  tempUnit?: TempUnit;
 }
 
 interface InsightItem {
@@ -32,17 +35,20 @@ interface InsightItem {
   borderColor: string;
 }
 
-export default function SmartInsightsCard({
+export default React.memo(function SmartInsightsCard({
   current,
   todayForecast,
   hourly = [],
-  isDarkTheme = true
+  isDarkTheme = true,
+  tempUnit = "c"
 }: Props) {
   const insights: InsightItem[] = useMemo(() => {
     const list: InsightItem[] = [];
+    const unitSym = tempUnitSymbol(tempUnit);
 
-    // 1. Phân tích cửa sổ mưa 24h
+    // 1. Phân tích cửa sổ mưa 24h (đồng bộ đúng xác suất thực tế thay vì ghi cứng <20%)
     const rainHours = hourly.filter((h) => h.precipitationProbability >= 40 || h.precipitation >= 0.2);
+    const maxProb24h = hourly.reduce((m, h) => Math.max(m, h.precipitationProbability || 0), 0);
     if (rainHours.length > 0) {
       const firstRain = rainHours[0];
       const maxRainProbItem = rainHours.reduce((max, cur) =>
@@ -65,9 +71,12 @@ export default function SmartInsightsCard({
       list.push({
         id: "dry_day",
         type: "good",
-        title: "Trời khô ráo, không mưa",
-        badge: "Rất thuận lợi",
-        content: "Toàn bộ 24 giờ tới không có mưa (xác suất mưa dưới 20%). Thời tiết khô ráo, cực kỳ thuận lợi cho các hoạt động di chuyển, giặt phơi và vui chơi ngoài trời.",
+        title: maxProb24h >= 20 ? "Ít khả năng có mưa" : "Trời khô ráo, không mưa",
+        badge: maxProb24h > 0 ? `Cao nhất ${maxProb24h}%` : "Rất thuận lợi",
+        content:
+          maxProb24h >= 20
+            ? `Trong 24 giờ tới xác suất mưa thấp (cao nhất ${maxProb24h}%), nhìn chung thuận lợi cho việc di chuyển và các hoạt động ngoài trời.`
+            : `Toàn bộ 24 giờ tới không có mưa đáng kể (xác suất tối đa ${maxProb24h}%). Thời tiết khô ráo, rất thuận lợi cho di chuyển, giặt phơi và vui chơi ngoài trời.`,
         icon: CheckCircle2,
         iconColor: "text-emerald-500",
         bgColor: isDarkTheme ? "bg-emerald-950/40" : "bg-emerald-50/90",
@@ -77,14 +86,17 @@ export default function SmartInsightsCard({
 
     // 2. Chênh lệch nhiệt độ ngày & đêm (Biên độ nhiệt)
     if (todayForecast) {
-      const tempDiff = todayForecast.tempMax - todayForecast.tempMin;
-      if (tempDiff >= 8) {
+      const tempDiffC = todayForecast.tempMax - todayForecast.tempMin;
+      const tempDiffDisp = convertTempDiff(tempDiffC, tempUnit);
+      const minDisp = convertTemp(todayForecast.tempMin, tempUnit);
+      const maxDisp = convertTemp(todayForecast.tempMax, tempUnit);
+      if (tempDiffC >= 8) {
         list.push({
           id: "temp_swing",
           type: "warning",
           title: "Chênh lệch nhiệt độ ngày & đêm lớn",
-          badge: `Dao động ${tempDiff}°C`,
-          content: `Nhiệt độ thay đổi mạnh từ ${todayForecast.tempMin}°C (đêm/sáng sớm) đến ${todayForecast.tempMax}°C (giữa trưa). Sự chênh lệch ${tempDiff}°C dễ gây cảm sốt và ho, nên mang thêm áo khoác nhẹ khi đi sớm về muộn.`,
+          badge: `Dao động ${tempDiffDisp}${unitSym}`,
+          content: `Nhiệt độ thay đổi mạnh từ ${minDisp}${unitSym} (đêm/sáng sớm) đến ${maxDisp}${unitSym} (giữa trưa). Sự chênh lệch ${tempDiffDisp}${unitSym} dễ gây cảm sốt và ho, nên mang thêm áo khoác nhẹ khi đi sớm về muộn.`,
           icon: Thermometer,
           iconColor: "text-amber-500",
           bgColor: isDarkTheme ? "bg-amber-950/40" : "bg-amber-50/90",
@@ -95,8 +107,8 @@ export default function SmartInsightsCard({
           id: "temp_stable",
           type: "good",
           title: "Nhiệt độ ngày đêm điều hòa",
-          badge: `Chênh lệch ${tempDiff}°C`,
-          content: `Biên độ nhiệt dễ chịu (${todayForecast.tempMin}°C - ${todayForecast.tempMax}°C), nhiệt độ chuyển biến êm dịu, ít nguy cơ sốc nhiệt.`,
+          badge: `Chênh lệch ${tempDiffDisp}${unitSym}`,
+          content: `Biên độ nhiệt dễ chịu (${minDisp}${unitSym} - ${maxDisp}${unitSym}), nhiệt độ chuyển biến êm dịu, ít nguy cơ sốc nhiệt.`,
           icon: Thermometer,
           iconColor: "text-teal-500",
           bgColor: isDarkTheme ? "bg-teal-950/40" : "bg-teal-50/90",
@@ -245,4 +257,4 @@ export default function SmartInsightsCard({
       </div>
     </div>
   );
-}
+});

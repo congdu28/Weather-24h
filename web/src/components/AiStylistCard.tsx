@@ -4,13 +4,16 @@ import React, { useMemo } from "react";
 import { Sparkles, Shirt, Umbrella, Glasses, Footprints, AlertCircle } from "lucide-react";
 import { CurrentWeather, DailyForecast } from "../types/weather";
 
+import { convertTemp, TempUnit, tempUnitSymbol } from "../utils/weatherUnits";
+
 interface Props {
   current: CurrentWeather;
   todayForecast?: DailyForecast;
   isDarkTheme?: boolean;
+  tempUnit?: TempUnit;
 }
 
-export default function AiStylistCard({ current, todayForecast, isDarkTheme = true }: Props) {
+export default function AiStylistCard({ current, todayForecast, isDarkTheme = true, tempUnit = "c" }: Props) {
   const outfit = useMemo(() => {
     const temp = current.temperature;
     const rainChance = todayForecast?.precipitationProbabilityMax ?? 0;
@@ -79,7 +82,7 @@ export default function AiStylistCard({ current, todayForecast, isDarkTheme = tr
               AI Stylist – Tư Vấn Trang Phục
             </h3>
             <p className={`text-xs ${isDarkTheme ? "text-purple-200/70" : "text-purple-700"}`}>
-              Gợi ý theo nhiệt độ {current.temperature}°C & thời tiết hôm nay
+              Gợi ý theo nhiệt độ {convertTemp(current.temperature, tempUnit)}{tempUnitSymbol(tempUnit)} &amp; thời tiết hôm nay
             </p>
           </div>
         </div>

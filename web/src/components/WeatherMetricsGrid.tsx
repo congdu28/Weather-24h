@@ -11,16 +11,20 @@ import {
   Sunrise
 } from "lucide-react";
 
+import { formatWindSpeed, getWindDirectionName, WindUnit } from "../utils/weatherUnits";
+
 interface Props {
   current: CurrentWeather;
   todayForecast?: DailyForecast;
   isDarkTheme?: boolean;
+  windUnit?: WindUnit;
 }
 
-export default function WeatherMetricsGrid({
+export default React.memo(function WeatherMetricsGrid({
   current,
   todayForecast,
-  isDarkTheme = true
+  isDarkTheme = true,
+  windUnit = "kmh"
 }: Props) {
   // UV level text & color
   let uvLabel = "Thấp";
@@ -30,12 +34,10 @@ export default function WeatherMetricsGrid({
   else if (current.uvIndex >= 6) { uvLabel = "Cao"; uvColor = "text-amber-500"; }
   else if (current.uvIndex >= 3) { uvLabel = "Trung bình"; uvColor = "text-yellow-600 dark:text-yellow-400"; }
 
-  // Wind compass text
-  const directions = ["Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc"];
-  const windDirIndex = Math.round(current.windDirection / 45) % 8;
-  const windDirName = directions[windDirIndex];
+  const windDirName = getWindDirectionName(current.windDirection);
+  const windInfo = formatWindSpeed(current.windSpeed, windUnit);
 
-  const cardStyle = `weather-card glass-specular p-3.5 sm:p-5 flex flex-col justify-between ${
+  const cardStyle = `weather-card-lite p-3.5 sm:p-5 flex flex-col justify-between ${
     isDarkTheme ? "text-white" : "text-slate-900"
   }`;
 
@@ -101,9 +103,9 @@ export default function WeatherMetricsGrid({
         </div>
         <div className="my-2">
           <span className={`text-2xl sm:text-3xl font-extrabold ${isDarkTheme ? "text-white" : "text-slate-900"}`}>
-            {current.windSpeed}
+            {windInfo.value}
           </span>
-          <span className={`text-xs ml-1 ${isDarkTheme ? "text-slate-300" : "text-slate-500"}`}>km/h</span>
+          <span className={`text-xs ml-1 ${isDarkTheme ? "text-slate-300" : "text-slate-500"}`}>{windInfo.unitLabel}</span>
         </div>
         <div className={subTextStyle}>
           {current.windSpeed > 25 ? "Gió giật mạnh, chú ý di chuyển." : "Gió nhẹ, thời tiết êm dịu."}
@@ -177,4 +179,4 @@ export default function WeatherMetricsGrid({
       </div>
     </div>
   );
-}
+});

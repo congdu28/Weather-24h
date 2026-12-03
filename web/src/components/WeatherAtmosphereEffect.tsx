@@ -85,16 +85,29 @@ export default function WeatherAtmosphereEffect({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d", { alpha: true, desynchronized: true });
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let animationFrameId: number;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    // Dynamic Density Multiplier
+    // Giảm nhẹ mật độ mặc định để không làm nghẽn GPU khi kết hợp thẻ kính mờ
     const isSaver = performanceMode === "saver";
-    const densityMult = (particles?.density === "low" ? 0.5 : particles?.density === "high" ? 1.6 : 1.0) * (isSaver ? 0.55 : 1.0);
+    const densityMult = (particles?.density === "low" ? 0.45 : particles?.density === "high" ? 1.35 : 0.85) * (isSaver ? 0.5 : 1.0);
+    const minFrameInterval = isSaver ? 50 : 33; // Giới hạn tối đa ~20-30fps thay vì 120-144fps
+
+    let cachedSunCorona: CanvasGradient | null = null;
+    const rebuildGradients = () => {
+      const sunX = width * 0.78;
+      const sunY = 65;
+      const g = ctx.createRadialGradient(sunX, sunY, 15, sunX, sunY, 160);
+      g.addColorStop(0, "rgba(255, 235, 130, 0.85)");
+      g.addColorStop(0.3, "rgba(255, 190, 60, 0.35)");
+      g.addColorStop(1, "rgba(255, 120, 0, 0)");
+      cachedSunCorona = g;
+    };
+    rebuildGradients();
 
     // Particle feature toggles
     const allowRain = (particles?.rain ?? true) && ((weatherCode >= 51 && weatherCode <= 67) || (weatherCode >= 80 && weatherCode <= 82));
@@ -115,17 +128,23 @@ export default function WeatherAtmosphereEffect({
     const windSpeedNorm = effectiveWindKmh / 15;
     const windSlant = 0.22 * windSpeedNorm;
 
-    // Resize handler
+    // Resize handler (debounce nhẹ để tránh tạo lại canvas liên tục)
+    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
     const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      initClouds();
+      if (resizeTimeout) clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        if (!canvas) return;
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        rebuildGradients();
+        initClouds();
+      }, 150);
     };
     window.addEventListener("resize", handleResize);
 
     // -------------------------------------------------------------
-    // SCROLL DETECTION: Throttle during active scrolling for 60/120fps
+    // SCROLL & TAB VISIBILITY: Tạm dừng hoàn toàn khi đang cuộn hoặc ẩn tab
+    // để không làm vô hiệu hóa cache backdrop-filter của trình duyệt
     // -------------------------------------------------------------
     let isScrolling = false;
     let scrollTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -134,7 +153,7 @@ export default function WeatherAtmosphereEffect({
       if (scrollTimeout) clearTimeout(scrollTimeout);
       scrollTimeout = setTimeout(() => {
         isScrolling = false;
-      }, 90);
+      }, 140);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
 
@@ -271,16 +290,14 @@ export default function WeatherAtmosphereEffect({
     let lastRenderTime = performance.now();
 
     const render = (now: number) => {
-      // If user is actively scrolling, throttle to save GPU for silky smooth 60/120fps scrolling
-      if (isScrolling) {
-        if (now - lastRenderTime < 33) {
-          animationFrameId = requestAnimationFrame(render);
-          return;
-        }
+      // Tạm dừng hoàn toàn khi người dùng đang cuộn hoặc tab đang ẩn
+      if (isScrolling || document.hidden || now - lastRenderTime < minFrameInterval) {
+        animationFrameId = requestAnimationFrame(render);
+        return;
       }
       lastRenderTime = now;
 
-      time += 0.02;
+      time += 0.03;
       ctx.clearRect(0, 0, width, height);
 
       // A. CELESTIAL & BACKGROUND CLOUDS
@@ -288,15 +305,13 @@ export default function WeatherAtmosphereEffect({
         const sunX = width * 0.78;
         const sunY = 65;
 
-        // Radiant Sun Disc
-        const sunCorona = ctx.createRadialGradient(sunX, sunY, 15, sunX, sunY, 160);
-        sunCorona.addColorStop(0, "rgba(255, 235, 130, 0.85)");
-        sunCorona.addColorStop(0.3, "rgba(255, 190, 60, 0.35)");
-        sunCorona.addColorStop(1, "rgba(255, 120, 0, 0)");
-        ctx.fillStyle = sunCorona;
-        ctx.beginPath();
-        ctx.arc(sunX, sunY, 160, 0, Math.PI * 2);
-        ctx.fill();
+        // Radiant Sun Disc (dùng gradient đã cache, không tạo mới mỗi frame)
+        if (cachedSunCorona) {
+          ctx.fillStyle = cachedSunCorona;
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, 160, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // 5 Warm Sunbeams
         ctx.save();
@@ -462,6 +477,7 @@ export default function WeatherAtmosphereEffect({
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", handleScroll);
       if (scrollTimeout) clearTimeout(scrollTimeout);
+      if (resizeTimeout) clearTimeout(resizeTimeout);
     };
   }, [weatherCode, isDay, enabled, isDarkTheme, windSpeed, particles, performanceMode]);
 
@@ -470,7 +486,7 @@ export default function WeatherAtmosphereEffect({
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none z-10 w-full h-full transform-gpu"
+      className="fixed inset-0 pointer-events-none z-[1] w-full h-full transform-gpu"
     />
   );
 }

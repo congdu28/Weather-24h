@@ -13,12 +13,21 @@ import {
   TrendingDown
 } from "lucide-react";
 
+import { convertTemp, formatWindSpeed, TempUnit, WindUnit } from "../utils/weatherUnits";
+
 interface Props {
   hourly: HourlyForecast[];
   isDarkTheme?: boolean;
+  tempUnit?: TempUnit;
+  windUnit?: WindUnit;
 }
 
-export default function HourlyForecastCard({ hourly, isDarkTheme = true }: Props) {
+export default React.memo(function HourlyForecastCard({
+  hourly,
+  isDarkTheme = true,
+  tempUnit = "c",
+  windUnit = "kmh"
+}: Props) {
   const [viewMode, setViewMode] = useState<"temp" | "rain" | "wind">("temp");
 
   // Tìm min/max temp để vẽ biểu đồ thanh xu hướng tương đối
@@ -57,10 +66,10 @@ export default function HourlyForecastCard({ hourly, isDarkTheme = true }: Props
             </h3>
             <div className="flex items-center gap-3 text-xs mt-0.5">
               <span className={`flex items-center gap-1 ${isDarkTheme ? "text-rose-300" : "text-rose-600 font-semibold"}`}>
-                <TrendingUp className="w-3.5 h-3.5" /> Cao nhất: {maxTemp}°
+                <TrendingUp className="w-3.5 h-3.5" /> Cao nhất: {convertTemp(maxTemp, tempUnit)}°
               </span>
               <span className={`flex items-center gap-1 ${isDarkTheme ? "text-sky-300" : "text-sky-600 font-semibold"}`}>
-                <TrendingDown className="w-3.5 h-3.5" /> Thấp nhất: {minTemp}°
+                <TrendingDown className="w-3.5 h-3.5" /> Thấp nhất: {convertTemp(minTemp, tempUnit)}°
               </span>
             </div>
           </div>
@@ -162,7 +171,7 @@ export default function HourlyForecastCard({ hourly, isDarkTheme = true }: Props
               {viewMode === "temp" && (
                 <div className="flex flex-col items-center w-full">
                   <div className={`text-lg sm:text-xl font-black ${isDarkTheme ? "text-white" : "text-slate-900"}`}>
-                    {h.temperature}°
+                    {convertTemp(h.temperature, tempUnit)}°
                   </div>
 
                   {/* Thanh biểu đồ nhiệt độ mini */}
@@ -214,10 +223,12 @@ export default function HourlyForecastCard({ hourly, isDarkTheme = true }: Props
                 </div>
               )}
 
-              {viewMode === "wind" && (
+              {viewMode === "wind" && (() => {
+                const wInfo = formatWindSpeed(h.windSpeed, windUnit);
+                return (
                 <div className="flex flex-col items-center w-full">
                   <div className={`text-base sm:text-lg font-black ${isDarkTheme ? "text-teal-300" : "text-teal-700"}`}>
-                    {h.windSpeed} <span className="text-[10px] font-normal">km/h</span>
+                    {wInfo.value} <span className="text-[10px] font-normal">{wInfo.unitLabel}</span>
                   </div>
 
                   <div className="my-2 p-1.5 rounded-full bg-teal-500/15 text-teal-400">
@@ -228,11 +239,12 @@ export default function HourlyForecastCard({ hourly, isDarkTheme = true }: Props
                     <span>Ẩm: {h.relativeHumidity}%</span>
                   </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           );
         })}
       </div>
     </div>
   );
-}
+});

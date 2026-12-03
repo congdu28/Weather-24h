@@ -51,29 +51,31 @@ export default function AstronomyArcCard({
     const dayLengthHours = Math.floor(dayLengthMinutes / 60);
     const dayLengthRemainMins = dayLengthMinutes % 60;
 
-    const isDay = current ? current.isDay : (currentMinutes >= riseMinutes && currentMinutes <= setMinutes);
+    // Dùng mốc giờ thực tế kết hợp isDay để tránh progress âm / > 1 hoặc đếm ngược số âm khi API lệch vài phút
+    const isWithinDaylight = currentMinutes >= riseMinutes && currentMinutes < setMinutes;
+    const isDay = isWithinDaylight;
 
     let progress = 0;
     let statusText = "";
     let timeRemainingText = "";
 
     if (isDay) {
-      progress = (currentMinutes - riseMinutes) / dayLengthMinutes;
-      const minsToSunset = setMinutes - currentMinutes;
+      progress = Math.max(0, Math.min(1, (currentMinutes - riseMinutes) / dayLengthMinutes));
+      const minsToSunset = Math.max(0, setMinutes - currentMinutes);
       const hLeft = Math.floor(minsToSunset / 60);
       const mLeft = minsToSunset % 60;
       statusText = "Mặt trời đang chiếu sáng";
       timeRemainingText = `Còn ${hLeft}h ${mLeft}m nữa đến hoàng hôn`;
     } else {
       if (currentMinutes < riseMinutes) {
-        const minsToRise = riseMinutes - currentMinutes;
+        const minsToRise = Math.max(0, riseMinutes - currentMinutes);
         const hLeft = Math.floor(minsToRise / 60);
         const mLeft = minsToRise % 60;
         statusText = "Đêm tĩnh lặng • Chờ bình minh";
         timeRemainingText = `Bình minh sau ${hLeft}h ${mLeft}m`;
         progress = 0;
       } else {
-        const minsToMidnight = 1440 - currentMinutes;
+        const minsToMidnight = Math.max(0, 1440 - currentMinutes);
         const totalMinsToRise = minsToMidnight + riseMinutes;
         const hLeft = Math.floor(totalMinsToRise / 60);
         const mLeft = totalMinsToRise % 60;

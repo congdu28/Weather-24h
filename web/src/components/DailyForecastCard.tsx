@@ -8,10 +8,13 @@ import { getLunarDate } from "../utils/lunarCalendar";
 import WeatherIcon from "./WeatherIcon";
 import { CalendarDays, Droplets, Sun, Sunset, X, ShieldAlert } from "lucide-react";
 
+import { convertTemp, TempUnit } from "../utils/weatherUnits";
+
 interface Props {
   daily: DailyForecast[];
   showLunar?: boolean;
   isDarkTheme?: boolean;
+  tempUnit?: TempUnit;
 }
 
 const emptySubscribe = () => () => {};
@@ -19,7 +22,8 @@ const emptySubscribe = () => () => {};
 export default function DailyForecastCard({
   daily,
   showLunar = true,
-  isDarkTheme = true
+  isDarkTheme = true,
+  tempUnit = "c"
 }: Props) {
   const [selectedDay, setSelectedDay] = useState<DailyForecast | null>(null);
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -140,7 +144,7 @@ export default function DailyForecastCard({
                       isDarkTheme ? "text-slate-300" : "text-slate-600 font-semibold"
                     }`}
                   >
-                    {day.tempMin}°
+                    {convertTemp(day.tempMin, tempUnit)}°
                   </span>
 
                   <div
@@ -162,7 +166,7 @@ export default function DailyForecastCard({
                       isDarkTheme ? "text-white" : "text-slate-900"
                     }`}
                   >
-                    {day.tempMax}°
+                    {convertTemp(day.tempMax, tempUnit)}°
                   </span>
                 </div>
 

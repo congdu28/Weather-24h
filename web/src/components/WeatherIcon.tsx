@@ -5,10 +5,19 @@ import React, { useId } from "react";
 interface Props {
   name: string;
   className?: string;
+  animated?: boolean;
 }
 
-export default function WeatherIcon({ name, className = "w-8 h-8" }: Props) {
+const WeatherIcon = React.memo(function WeatherIcon({ name, className = "w-8 h-8", animated = false }: Props) {
   const id = useId().replace(/:/g, "");
+  const effectiveClass = animated ? className : `${className} weather-icon-static`;
+
+  return <WeatherIconInner name={name} id={id} className={effectiveClass} />;
+});
+
+export default WeatherIcon;
+
+function WeatherIconInner({ name, id, className }: { name: string; id: string; className: string }) {
 
   switch (name) {
     // -------------------------------------------------------------

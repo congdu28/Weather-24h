@@ -7,6 +7,14 @@ import { getTodayLunar } from "../utils/lunarCalendar";
 import { getDayAlmanac, DAY_LEVEL_INFO } from "../utils/lunarAlmanacCore";
 import WeatherIcon from "./WeatherIcon";
 import {
+  convertTemp,
+  formatWindSpeed,
+  getWindDirectionName,
+  TempUnit,
+  tempUnitSymbol,
+  WindUnit
+} from "../utils/weatherUnits";
+import {
   MapPin,
   Crosshair,
   Star,
@@ -36,9 +44,11 @@ interface Props {
   onLunarClick: () => void;
   showLunar?: boolean;
   isDarkTheme?: boolean;
+  tempUnit?: TempUnit;
+  windUnit?: WindUnit;
 }
 
-export default function HeroWeatherCard({
+export default React.memo(function HeroWeatherCard({
   current,
   todayForecast,
   location,
@@ -48,11 +58,16 @@ export default function HeroWeatherCard({
   onLocationClick,
   onLunarClick,
   showLunar = true,
-  isDarkTheme = true
+  isDarkTheme = true,
+  tempUnit = "c",
+  windUnit = "kmh"
 }: Props) {
   const cond = getWeatherCondition(current.weatherCode, current.isDay);
-  const maxTemp = todayForecast?.tempMax ?? current.temperature + 2;
-  const minTemp = todayForecast?.tempMin ?? current.temperature - 3;
+  const maxTemp = convertTemp(todayForecast?.tempMax ?? current.temperature + 2, tempUnit);
+  const minTemp = convertTemp(todayForecast?.tempMin ?? current.temperature - 3, tempUnit);
+  const displayTemp = convertTemp(current.temperature, tempUnit);
+  const displayApparent = convertTemp(current.apparentTemperature, tempUnit);
+  const windInfo = formatWindSpeed(current.windSpeed, windUnit);
 
   const todayLunar = useMemo(() => getTodayLunar(), []);
   const todayAlmanac = useMemo(() => getDayAlmanac(todayLunar), [todayLunar]);
@@ -71,10 +86,16 @@ export default function HeroWeatherCard({
   else if (current.uvIndex >= 6) { uvLabel = "Cao"; uvColor = "text-amber-400"; }
   else if (current.uvIndex >= 3) { uvLabel = "Vừa phải"; uvColor = "text-yellow-400"; }
 
-  // Wind direction compass
-  const directions = ["Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc"];
-  const windDirIndex = Math.round(current.windDirection / 45) % 8;
-  const windDirName = directions[windDirIndex];
+  const windDirName = getWindDirectionName(current.windDirection);
+
+  const auraPrimary =
+    cond.type === "sunny"
+      ? current.isDay ? "rgba(245, 158, 11, 0.22)" : "rgba(99, 102, 241, 0.22)"
+      : cond.type === "rainy"
+      ? "rgba(14, 165, 233, 0.22)"
+      : cond.type === "thunder"
+      ? "rgba(139, 92, 246, 0.22)"
+      : "rgba(16, 185, 129, 0.20)";
 
   return (
     <div
@@ -82,32 +103,10 @@ export default function HeroWeatherCard({
         isDarkTheme ? "text-white" : "text-slate-900"
       }`}
     >
-      {/* Hiệu ứng hào quang thời tiết đa tầng (Weather Aura Light) */}
+      {/* Hào quang tĩnh bằng radial-gradient (0 chi phí blur GPU, thay cho blur-3xl animate-pulse) */}
       <div
-        className="absolute -top-16 -left-16 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-25 sm:opacity-35 transition-all duration-1000 animate-pulse"
-        style={{
-          backgroundColor:
-            cond.type === "sunny"
-              ? current.isDay ? "#f59e0b" : "#6366f1"
-              : cond.type === "rainy"
-              ? "#0ea5e9"
-              : cond.type === "thunder"
-              ? "#8b5cf6"
-              : "#10b981"
-        }}
-      />
-      <div
-        className="absolute -bottom-20 -right-20 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-15 sm:opacity-25 transition-all duration-1000"
-        style={{
-          backgroundColor:
-            cond.type === "sunny"
-              ? "#f97316"
-              : cond.type === "rainy"
-              ? "#0284c7"
-              : cond.type === "thunder"
-              ? "#7c3aed"
-              : "#0d9488"
-        }}
+        className="absolute -top-24 -left-24 w-96 h-96 rounded-full pointer-events-none"
+        style={{ background: `radial-gradient(circle, ${auraPrimary} 0%, transparent 70%)` }}
       />
 
       <div className="relative z-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-center">
@@ -210,22 +209,12 @@ export default function HeroWeatherCard({
           <div className="pt-2 w-full space-y-3.5">
             {/* Hàng chính: Icon sống động lớn, Nhiệt độ và Tình trạng thời tiết */}
             <div className="flex items-center gap-4 sm:gap-6 flex-wrap sm:flex-nowrap">
-              {/* Biểu tượng thời tiết sống động tự nhiên không còn viền hộp thô cứng */}
+              {/* Biểu tượng thời tiết sống động chính (chỉ Hero chạy animation) */}
               <div className="relative shrink-0 flex items-center justify-center p-1">
-                <div
-                  className={`absolute -inset-1 rounded-full blur-2xl opacity-45 transition-all duration-700 pointer-events-none ${
-                    cond.type === "sunny"
-                      ? "bg-amber-400/60"
-                      : cond.type === "rainy"
-                      ? "bg-sky-400/60"
-                      : cond.type === "thunder"
-                      ? "bg-purple-500/60"
-                      : "bg-teal-400/50"
-                  }`}
-                />
                 <WeatherIcon
                   name={cond.icon}
-                  className="relative w-16 h-16 sm:w-20 sm:h-20 lg:w-22 lg:h-22 drop-shadow-md transition-transform duration-300 hover:scale-105"
+                  animated
+                  className="relative w-16 h-16 sm:w-20 sm:h-20 lg:w-22 lg:h-22 transition-transform duration-300 hover:scale-105"
                 />
               </div>
 
@@ -233,7 +222,7 @@ export default function HeroWeatherCard({
               <div className="flex flex-col justify-center min-w-0">
                 <div className="flex items-baseline">
                   <span className="text-6xl sm:text-7xl lg:text-8xl font-light tracking-tighter leading-none select-none">
-                    {current.temperature}°
+                    {displayTemp}°
                   </span>
                 </div>
                 <div className={`text-lg sm:text-xl lg:text-2xl font-bold tracking-tight mt-1 ${
@@ -254,10 +243,10 @@ export default function HeroWeatherCard({
                     : "bg-amber-50/90 border-amber-300/80 text-amber-950 shadow-amber-100/40"
                 }`}
               >
-                <Thermometer className="w-4 h-4 text-amber-500 shrink-0 animate-pulse" />
+                <Thermometer className="w-4 h-4 text-amber-500 shrink-0" />
                 <span className="opacity-80">Cảm giác như:</span>
                 <strong className="text-sm sm:text-base font-bold text-amber-600 dark:text-amber-300">
-                  {current.apparentTemperature}°C
+                  {displayApparent}{tempUnitSymbol(tempUnit)}
                 </strong>
               </div>
 
@@ -410,9 +399,9 @@ export default function HeroWeatherCard({
                   </span>
                 </div>
                 <div className={`text-lg sm:text-xl font-bold mt-1 ${isDarkTheme ? "text-white" : "text-slate-900"}`}>
-                  {current.windSpeed}{" "}
+                  {windInfo.value}{" "}
                   <span className={`text-[10px] font-normal ${isDarkTheme ? "text-slate-300" : "text-slate-500"}`}>
-                    km/h
+                    {windInfo.unitLabel}
                   </span>
                 </div>
                 <div className={`text-[10px] mt-0.5 font-medium ${isDarkTheme ? "text-slate-300" : "text-slate-600"}`}>
@@ -532,4 +521,4 @@ export default function HeroWeatherCard({
       </div>
     </div>
   );
-}
+});

@@ -239,21 +239,57 @@ html, body, button, input, select, textarea, [class*="font-sans"] {
   background: rgba(148, 163, 184, 0.45);
 }
 
-/* Thẻ thời tiết sinh động chuẩn hóa với hiệu ứng chiều sâu & phản quang kính */
+/* Thẻ thời tiết sinh động chuẩn hóa — tối ưu GPU để cuộn mượt 60/120fps */
 .weather-card {
   background-color: var(--card-bg) !important;
   border: 1px solid var(--card-border) !important;
   box-shadow: var(--card-shadow) !important;
-  backdrop-filter: blur(var(--card-blur));
-  -webkit-backdrop-filter: blur(var(--card-blur));
+  backdrop-filter: blur(min(var(--card-blur, 8px), 10px));
+  -webkit-backdrop-filter: blur(min(var(--card-blur, 8px), 10px));
   border-radius: var(--card-radius) !important;
   position: relative;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s ease, border-color 0.3s ease;
+  contain: layout style;
+  transition: transform 0.22s ease-out, border-color 0.22s ease;
 }
 
-.weather-card:hover {
-  transform: translateY(var(--card-hover-y, -2px));
-  box-shadow: var(--card-hover-shadow) !important;
+/* Biến thể nhẹ không dùng backdrop-filter cho lưới nhiều ô nhỏ (giảm 6 lớp blur GPU thừa) */
+.weather-card-lite {
+  background-color: var(--card-bg) !important;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: var(--card-shadow) !important;
+  border-radius: var(--card-radius) !important;
+  position: relative;
+  contain: layout style paint;
+  transition: transform 0.2s ease-out, border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .weather-card:hover,
+  .weather-card-lite:hover {
+    transform: translateY(var(--card-hover-y, -2px));
+  }
+}
+
+/* Bỏ qua vẽ (paint) cho các widget nằm ngoài vùng nhìn thấy khi cuộn trang */
+.weather-section-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+/* Tắt animation vô hạn cho hàng chục icon thời tiết nhỏ trong danh sách */
+.weather-icon-static * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Tia phản chiếu ánh sáng kính ở mép trên card */
@@ -353,10 +389,10 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 @keyframes weather-flash {
-  0%, 100% { opacity: 0.95; filter: drop-shadow(0 0 2px rgba(250, 204, 21, 0.6)); }
-  22% { opacity: 1; filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.9)); }
-  25% { opacity: 0.35; filter: none; }
-  28% { opacity: 1; filter: drop-shadow(0 0 10px rgba(254, 240, 138, 1)); }
+  0%, 100% { opacity: 0.92; }
+  22% { opacity: 1; }
+  25% { opacity: 0.35; }
+  28% { opacity: 1; }
 }
 
 @keyframes weather-twinkle {

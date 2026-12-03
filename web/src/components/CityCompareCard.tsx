@@ -12,12 +12,15 @@ import {
   Check
 } from "lucide-react";
 
+import { convertTemp, TempUnit } from "../utils/weatherUnits";
+
 interface Props {
   currentCity: CityLocation;
   favoriteCities: CityLocation[];
   onSelectCity: (city: CityLocation) => void;
   onOpenSearch: () => void;
   isDarkTheme?: boolean;
+  tempUnit?: TempUnit;
 }
 
 interface CityWeatherSummary {
@@ -29,12 +32,17 @@ interface CityWeatherSummary {
   humidity?: number;
 }
 
-export default function CityCompareCard({
+// Cache 5 phút trong phiên để không gọi lại API mỗi lần đổi tab
+const CITY_COMPARE_CACHE = new Map<string, { ts: number; data: CityWeatherSummary[] }>();
+const COMPARE_CACHE_TTL = 5 * 60 * 1000;
+
+export default React.memo(function CityCompareCard({
   currentCity,
   favoriteCities,
   onSelectCity,
   onOpenSearch,
-  isDarkTheme = true
+  isDarkTheme = true,
+  tempUnit = "c"
 }: Props) {
   const [summaries, setSummaries] = useState<CityWeatherSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -57,17 +65,31 @@ export default function CityCompareCard({
 
   useEffect(() => {
     let ignore = false;
+    const cacheKey = compareList.map((c) => `${c.latitude.toFixed(2)},${c.longitude.toFixed(2)}`).join("|");
+    const cached = CITY_COMPARE_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.ts < COMPARE_CACHE_TTL) {
+      setSummaries(cached.data);
+      return;
+    }
+
     async function loadSummaries() {
       setLoading(true);
       try {
-        const promises = compareList.map(async (city) => {
-          try {
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}&current=temperature_2m,relative_humidity_2m,is_day,weather_code&hourly=precipitation_probability&forecast_days=1&timezone=Asia%2FBangkok`;
-            const res = await fetch(url, { next: { revalidate: 300 } });
-            if (!res.ok) throw new Error("Fetch failed");
-            const data = await res.json();
+        // Gộp 6 thành phố vào 1 request Open-Meteo batch duy nhất (giảm từ 6 xuống 1 HTTP call)
+        const lats = compareList.map((c) => c.latitude).join(",");
+        const lons = compareList.map((c) => c.longitude).join(",");
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,is_day,weather_code&hourly=precipitation_probability&forecast_days=1&timezone=Asia%2FBangkok`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Batch fetch failed");
+        const raw = await res.json();
+        const items = Array.isArray(raw) ? raw : [raw];
+        const curHourIdx = new Date().getHours();
+
+        const results: CityWeatherSummary[] = compareList
+          .map((city, idx) => {
+            const data = items[idx];
+            if (!data?.current) return null;
             const cur = data.current;
-            const curHourIdx = new Date().getHours();
             const rainProb = data.hourly?.precipitation_probability?.[curHourIdx] ?? 0;
             return {
               city,
@@ -76,25 +98,17 @@ export default function CityCompareCard({
               isDay: cur.is_day === 1,
               rainProb,
               humidity: cur.relative_humidity_2m
-            };
-          } catch {
-            return {
-              city,
-              temp: 28,
-              weatherCode: 0,
-              isDay: true,
-              rainProb: 10,
-              humidity: 70
-            };
-          }
-        });
+            } as CityWeatherSummary;
+          })
+          .filter((item): item is CityWeatherSummary => item !== null);
 
-        const results = await Promise.all(promises);
-        if (!ignore) {
+        if (!ignore && results.length > 0) {
+          CITY_COMPARE_CACHE.set(cacheKey, { ts: Date.now(), data: results });
           setSummaries(results);
-          setLoading(false);
         }
       } catch {
+        // Giữ dữ liệu cũ nếu mất mạng thay vì hiện số giả 28°
+      } finally {
         if (!ignore) setLoading(false);
       }
     }
@@ -187,7 +201,7 @@ export default function CityCompareCard({
 
                 <div className="my-2.5 flex items-center justify-between">
                   <div className={`text-xl font-black ${isDarkTheme ? "text-white" : "text-slate-900"}`}>
-                    {item.temp}°
+                    {convertTemp(item.temp, tempUnit)}°
                   </div>
                   <WeatherIcon name={cond.icon} className="w-7 h-7" />
                 </div>
@@ -205,4 +219,4 @@ export default function CityCompareCard({
       </div>
     </div>
   );
-}
+});

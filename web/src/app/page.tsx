@@ -204,11 +204,11 @@ export default function Home() {
       root.style.setProperty("--card-bg", `rgba(255, 255, 255, ${opacityVal})`);
     }
 
-    // 3. Độ mờ kính (Backdrop Blur)
-    let blurPx = "16px";
+    // 3. Độ mờ kính tối ưu GPU (Backdrop Blur)
+    let blurPx = "8px";
     if (settings.blurLevel === "none") blurPx = "0px";
-    else if (settings.blurLevel === "low") blurPx = "8px";
-    else if (settings.blurLevel === "heavy") blurPx = "24px";
+    else if (settings.blurLevel === "low") blurPx = "4px";
+    else if (settings.blurLevel === "heavy") blurPx = "12px";
     root.style.setProperty("--card-blur", blurPx);
 
     // 4. Độ bo tròn góc (Border Radius)
@@ -217,45 +217,39 @@ export default function Home() {
     else if (settings.borderRadius === "curvy") radiusPx = "32px";
     root.style.setProperty("--card-radius", radiusPx);
 
-    // 5. Chiều sâu & Đổ bóng (Depth & 3D Shadows)
+    // 5. Chiều sâu & Đổ bóng tối ưu (Depth Shadows)
     if (settings.depthLevel === "flat") {
       root.style.setProperty("--card-shadow", "none");
-      root.style.setProperty("--card-hover-shadow", isDark ? "0 4px 12px rgba(0,0,0,0.4)" : "0 4px 12px rgba(0,0,0,0.06)");
+      root.style.setProperty("--card-hover-shadow", "none");
       root.style.setProperty("--card-border", isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(226, 232, 240, 0.8)");
       root.style.setProperty("--card-hover-y", "0px");
     } else if (settings.depthLevel === "soft") {
       root.style.setProperty(
         "--card-shadow",
-        isDark ? "0 10px 30px -10px rgba(0, 0, 0, 0.45)" : "0 10px 25px -5px rgba(14, 165, 233, 0.07), 0 4px 6px -4px rgba(0, 0, 0, 0.02)"
+        isDark ? "0 8px 20px -8px rgba(0, 0, 0, 0.4)" : "0 8px 18px -6px rgba(14, 165, 233, 0.08)"
       );
-      root.style.setProperty(
-        "--card-hover-shadow",
-        isDark ? "0 20px 40px -12px rgba(0, 0, 0, 0.65)" : "0 20px 35px -8px rgba(14, 165, 233, 0.14)"
-      );
+      root.style.setProperty("--card-hover-shadow", isDark ? "0 12px 24px -8px rgba(0, 0, 0, 0.5)" : "0 12px 22px -6px rgba(14, 165, 233, 0.12)");
       root.style.setProperty("--card-border", isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(226, 232, 240, 0.9)");
       root.style.setProperty("--card-hover-y", "-2px");
     } else if (settings.depthLevel === "deep") {
       root.style.setProperty(
         "--card-shadow",
-        isDark ? "0 22px 50px -12px rgba(0, 0, 0, 0.75), 0 8px 16px -4px rgba(0, 0, 0, 0.3)" : "0 20px 35px -10px rgba(15, 23, 42, 0.15), 0 8px 12px -4px rgba(0, 0, 0, 0.05)"
+        isDark ? "0 16px 32px -10px rgba(0, 0, 0, 0.6)" : "0 14px 26px -8px rgba(15, 23, 42, 0.14)"
       );
-      root.style.setProperty(
-        "--card-hover-shadow",
-        isDark ? "0 30px 65px -15px rgba(0, 0, 0, 0.9)" : "0 28px 50px -12px rgba(15, 23, 42, 0.22)"
-      );
+      root.style.setProperty("--card-hover-shadow", isDark ? "0 20px 38px -10px rgba(0, 0, 0, 0.7)" : "0 18px 32px -8px rgba(15, 23, 42, 0.18)");
       root.style.setProperty("--card-border", isDark ? "rgba(255, 255, 255, 0.18)" : "rgba(203, 213, 225, 0.95)");
-      root.style.setProperty("--card-hover-y", "-4px");
+      root.style.setProperty("--card-hover-y", "-3px");
     } else if (settings.depthLevel === "glow") {
       root.style.setProperty(
         "--card-shadow",
-        `0 12px 35px -5px rgba(${accentRgb}, ${isDark ? 0.35 : 0.2}), 0 0 20px 2px rgba(${accentRgb}, ${isDark ? 0.18 : 0.1})`
+        `0 10px 24px -6px rgba(${accentRgb}, ${isDark ? 0.28 : 0.16})`
       );
       root.style.setProperty(
         "--card-hover-shadow",
-        `0 18px 45px -5px rgba(${accentRgb}, ${isDark ? 0.5 : 0.32}), 0 0 28px 4px rgba(${accentRgb}, ${isDark ? 0.28 : 0.16})`
+        `0 14px 28px -6px rgba(${accentRgb}, ${isDark ? 0.36 : 0.22})`
       );
-      root.style.setProperty("--card-border", `rgba(${accentRgb}, ${isDark ? 0.45 : 0.35})`);
-      root.style.setProperty("--card-hover-y", "-3px");
+      root.style.setProperty("--card-border", `rgba(${accentRgb}, ${isDark ? 0.42 : 0.32})`);
+      root.style.setProperty("--card-hover-y", "-2px");
     }
   }, [settings, isDarkTheme, weatherData]);
 
@@ -275,6 +269,8 @@ export default function Home() {
 
   useEffect(() => {
     let ignore = false;
+    setIsLoading(true);
+    setError(null);
     fetchFullWeather(location, settings.forecastModel)
       .then((data) => {
         if (!ignore) {
@@ -355,31 +351,19 @@ export default function Home() {
     };
   }, [setLocation]);
 
-  const handleSelectLocation = (loc: CityLocation) => {
+  // Không gọi loadWeather() hay fetchFullWeather() lặp lại vì useEffect([location, settings.forecastModel]) đã tự xử lý + tránh double-fetch
+  const handleSelectLocation = useCallback((loc: CityLocation) => {
     userPickedLocationRef.current = true;
     setLocation(loc);
-    localStorage.setItem("weather24h_last_loc", JSON.stringify(loc));
-    loadWeather(loc);
-  };
+  }, [setLocation]);
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     loadWeather(location);
-  };
+  }, [loadWeather, location]);
 
-  const handleUpdateSettings = (newSettings: SettingsState) => {
-    const prevModel = settings.forecastModel;
+  const handleUpdateSettings = useCallback((newSettings: SettingsState) => {
     setSettings(newSettings);
-    localStorage.setItem("weather24h_settings", JSON.stringify(newSettings));
-    if (newSettings.forecastModel !== prevModel) {
-      setIsLoading(true);
-      fetchFullWeather(location, newSettings.forecastModel)
-        .then((data) => {
-          setWeatherData(data);
-          setIsLoading(false);
-        })
-        .catch(() => setIsLoading(false));
-    }
-  };
+  }, [setSettings]);
 
   const isCityFavorite = useCallback(
     (city: CityLocation) => {
@@ -493,7 +477,7 @@ export default function Home() {
           <WeatherAtmosphereEffect
             weatherCode={weatherData.current.weatherCode}
             isDay={weatherData.current.isDay}
-            enabled={settings.atmosphereEnabled}
+            enabled={settings.atmosphereEnabled && activeTab === "weather"}
             isDarkTheme={isDarkTheme}
             windSpeed={weatherData.current.windSpeed}
             particles={settings.atmosphereParticles}
@@ -565,7 +549,7 @@ export default function Home() {
 
         {/* TAB 1: THỜI TIẾT CHÍNH (ĐỒNG BỘ APK & THEO THỨ TỰ TÙY BIẾN CỦA NGƯỜI DÙNG) */}
         {activeTab === "weather" && weatherData && (
-          <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-300">
+          <div className="space-y-5 sm:space-y-6">
             {settings.widgetOrder.map((widgetId) => {
               if (!widgets[widgetId]) return null;
               switch (widgetId) {
@@ -583,37 +567,44 @@ export default function Home() {
                       onLunarClick={() => setActiveTab("lunar")}
                       showLunar={settings.showLunar}
                       isDarkTheme={isDarkTheme}
+                      tempUnit={settings.tempUnit}
+                      windUnit={settings.windUnit}
                     />
                   );
                 case "astronomy":
                   return (
-                    <AstronomyArcCard
-                      key="astronomy"
-                      current={weatherData.current}
-                      todayForecast={weatherData.daily[0]}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="astronomy" className="weather-section-cv">
+                      <AstronomyArcCard
+                        current={weatherData.current}
+                        todayForecast={weatherData.daily[0]}
+                        isDarkTheme={isDarkTheme}
+                      />
+                    </div>
                   );
                 case "insights":
                   return (
-                    <SmartInsightsCard
-                      key="insights"
-                      current={weatherData.current}
-                      todayForecast={weatherData.daily[0]}
-                      hourly={weatherData.hourly}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="insights" className="weather-section-cv">
+                      <SmartInsightsCard
+                        current={weatherData.current}
+                        todayForecast={weatherData.daily[0]}
+                        hourly={weatherData.hourly}
+                        isDarkTheme={isDarkTheme}
+                        tempUnit={settings.tempUnit}
+                      />
+                    </div>
                   );
                 case "cityCompare":
                   return (
-                    <CityCompareCard
-                      key="cityCompare"
-                      currentCity={location}
-                      favoriteCities={favoriteCities}
-                      onSelectCity={handleSelectLocation}
-                      onOpenSearch={() => setIsSearchOpen(true)}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="cityCompare" className="weather-section-cv">
+                      <CityCompareCard
+                        currentCity={location}
+                        favoriteCities={favoriteCities}
+                        onSelectCity={handleSelectLocation}
+                        onOpenSearch={() => setIsSearchOpen(true)}
+                        isDarkTheme={isDarkTheme}
+                        tempUnit={settings.tempUnit}
+                      />
+                    </div>
                   );
                 case "hourly":
                   return (
@@ -621,66 +612,79 @@ export default function Home() {
                       key="hourly"
                       hourly={weatherData.hourly}
                       isDarkTheme={isDarkTheme}
+                      tempUnit={settings.tempUnit}
+                      windUnit={settings.windUnit}
                     />
                   );
                 case "radar":
                   return (
-                    <WeatherRadarCard
-                      key="radar"
-                      location={weatherData.location}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="radar" className="weather-section-cv">
+                      <WeatherRadarCard
+                        location={weatherData.location}
+                        isDarkTheme={isDarkTheme}
+                        autoLoad={false}
+                      />
+                    </div>
                   );
                 case "lunar":
                   return settings.showLunar ? (
-                    <VietnameseLunarCard
-                      key="lunar"
-                      onOpenDetailedAlmanac={() => setActiveTab("lunar")}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="lunar" className="weather-section-cv">
+                      <VietnameseLunarCard
+                        onOpenDetailedAlmanac={() => setActiveTab("lunar")}
+                        isDarkTheme={isDarkTheme}
+                      />
+                    </div>
                   ) : null;
                 case "daily":
                   return (
-                    <DailyForecastCard
-                      key="daily"
-                      daily={weatherData.daily}
-                      showLunar={settings.showLunar}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="daily" className="weather-section-cv">
+                      <DailyForecastCard
+                        daily={weatherData.daily}
+                        showLunar={settings.showLunar}
+                        isDarkTheme={isDarkTheme}
+                        tempUnit={settings.tempUnit}
+                      />
+                    </div>
                   );
                 case "aiStylist":
                   return (
-                    <AiStylistCard
-                      key="aiStylist"
-                      current={weatherData.current}
-                      todayForecast={weatherData.daily[0]}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="aiStylist" className="weather-section-cv">
+                      <AiStylistCard
+                        current={weatherData.current}
+                        todayForecast={weatherData.daily[0]}
+                        isDarkTheme={isDarkTheme}
+                        tempUnit={settings.tempUnit}
+                      />
+                    </div>
                   );
                 case "airQuality":
                   return (
-                    <AirQualityCard
-                      key="airQuality"
-                      airQuality={weatherData.airQuality}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="airQuality" className="weather-section-cv">
+                      <AirQualityCard
+                        airQuality={weatherData.airQuality}
+                        isDarkTheme={isDarkTheme}
+                      />
+                    </div>
                   );
                 case "lifestyle":
                   return (
-                    <LifestyleCard
-                      key="lifestyle"
-                      items={weatherData.lifestyles}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="lifestyle" className="weather-section-cv">
+                      <LifestyleCard
+                        items={weatherData.lifestyles}
+                        isDarkTheme={isDarkTheme}
+                      />
+                    </div>
                   );
                 case "metrics":
                   return (
-                    <WeatherMetricsGrid
-                      key="metrics"
-                      current={weatherData.current}
-                      todayForecast={weatherData.daily[0]}
-                      isDarkTheme={isDarkTheme}
-                    />
+                    <div key="metrics" className="weather-section-cv">
+                      <WeatherMetricsGrid
+                        current={weatherData.current}
+                        todayForecast={weatherData.daily[0]}
+                        isDarkTheme={isDarkTheme}
+                        windUnit={settings.windUnit}
+                      />
+                    </div>
                   );
                 default:
                   return null;
@@ -705,7 +709,7 @@ export default function Home() {
         {/* TAB 3: RADAR THỜI TIẾT */}
         {activeTab === "radar" && weatherData && (
           <div className="animate-in fade-in duration-300">
-            <WeatherRadarCard location={weatherData.location} isDarkTheme={isDarkTheme} />
+            <WeatherRadarCard location={weatherData.location} isDarkTheme={isDarkTheme} autoLoad />
           </div>
         )}
       </main>
