@@ -301,6 +301,45 @@ export default function SettingsDialog({
                   </div>
                 </div>
 
+                {/* Kích thước hiển thị / Cỡ chữ toàn trang */}
+                <div className={`pt-4 border-t ${isDarkTheme ? "border-white/10" : "border-slate-200"}`}>
+                  <label className={`text-xs font-bold uppercase tracking-wider ${isDarkTheme ? "text-slate-300" : "text-slate-700"}`}>
+                    Kích thước nội dung &amp; Cỡ chữ toàn web
+                  </label>
+                  <p className={`text-[11px] mt-0.5 ${isDarkTheme ? "text-slate-400" : "text-slate-600"}`}>
+                    Tự động căn chuẩn theo từng màn hình (Laptop 14&quot;, Desktop 24&quot;, Màn 27&quot;) hoặc chọn cố định theo ý muốn
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
+                    {[
+                      { id: "auto", label: "Tự động", desc: "Chuẩn theo màn" },
+                      { id: "compact", label: "Gọn (90%)", desc: "Laptop 13-14\"" },
+                      { id: "medium", label: "Tiêu chuẩn", desc: "Cân bằng" },
+                      { id: "large", label: "To rõ (112%)", desc: "Màn 27\" / đọc dễ" }
+                    ].map((sc) => {
+                      const isSelected = (settings.uiScale || "auto") === sc.id;
+                      return (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          onClick={() => update({ uiScale: sc.id as SettingsState["uiScale"] })}
+                          className={`p-2.5 rounded-xl border text-left transition-all ${
+                            isSelected
+                              ? isDarkTheme
+                                ? "bg-amber-500/20 border-amber-400 text-amber-300 shadow-xs"
+                                : "bg-amber-100 border-amber-500 text-amber-950 shadow-xs"
+                              : isDarkTheme
+                                ? "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"
+                                : "bg-slate-100/80 border-slate-300/80 text-slate-700 hover:bg-slate-200/80"
+                          }`}
+                        >
+                          <div className="text-xs font-bold">{sc.label}</div>
+                          <div className="text-[10px] opacity-75 mt-0.5">{sc.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* Accent Color Palette */}
                 <div className={`pt-4 border-t ${isDarkTheme ? "border-white/10" : "border-slate-200"}`}>
                   <label className={`text-xs font-bold uppercase tracking-wider ${isDarkTheme ? "text-slate-300" : "text-slate-700"}`}>

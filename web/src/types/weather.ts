@@ -145,8 +145,11 @@ export interface AtmosphereParticlesState {
   density: "low" | "medium" | "high";
 }
 
+export type UiScalePreset = "auto" | "compact" | "medium" | "large";
+
 export interface AppSettings {
   theme: "dark" | "light" | "system";
+  uiScale?: UiScalePreset;
   accentColor: AccentPreset;
   glassStyle: GlassPreset;
   customOpacity: number; // 50 to 100 (%)
@@ -246,6 +249,7 @@ export const DEFAULT_ATMOSPHERE_PARTICLES: AtmosphereParticlesState = {
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   theme: "light",
+  uiScale: "auto",
   accentColor: "amber",
   glassStyle: "ultra",
   customOpacity: 65,

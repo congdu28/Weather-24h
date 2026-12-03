@@ -164,10 +164,11 @@ export default function Home() {
     }
   }, [settings.theme]);
 
-  // Cập nhật động hệ thống CSS Variables: Card Opacity, Blur, Radius, Shadow Depth, Accent Color
+  // Cập nhật động hệ thống CSS Variables: Card Opacity, Blur, Radius, Shadow Depth, Accent Color, UI Scale
   useEffect(() => {
     const root = document.documentElement;
     const isDark = isDarkTheme;
+    root.setAttribute("data-ui-scale", settings.uiScale || "auto");
 
     // 1. Màu điểm nhấn (Accent Theme)
     let accentHex = "#f59e0b";
@@ -515,6 +516,13 @@ export default function Home() {
         isDarkTheme={isDarkTheme}
         favoriteCities={favoriteCities}
         onToggleFavoriteCity={toggleFavoriteCity}
+        uiScale={settings.uiScale || "auto"}
+        onCycleUiScale={() => {
+          const order: Array<"auto" | "compact" | "medium" | "large"> = ["auto", "compact", "medium", "large"];
+          const current = settings.uiScale || "auto";
+          const next = order[(order.indexOf(current) + 1) % order.length];
+          handleUpdateSettings({ ...settings, uiScale: next });
+        }}
       />
 
       {/* Main Container (z-10) */}

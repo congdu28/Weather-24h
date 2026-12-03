@@ -47,59 +47,139 @@ html.dark {
 }
 
 html {
-  font-size: 15.5px;
+  font-size: 14.5px;
   scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 1. Tablet (640px - 1023px) */
 @media (min-width: 640px) {
   html {
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 
-/* Tối ưu cỡ chữ đọc thoải mái trên Desktop (cân đối toàn trang, không vỡ layout) */
+/* 2. Laptop 13" - 15" (1024px - 1535px, gồm laptop 14" Full HD scale 125%-150%) */
 @media (min-width: 1024px) {
   html {
-    font-size: 17px;
+    font-size: 15px;
+    --text-xs: 0.82rem;
+    --text-xs--line-height: 1.45;
+    --text-sm: 0.91rem;
+    --text-sm--line-height: 1.5;
+    --text-base: 1rem;
+    --text-base--line-height: 1.55;
   }
 
-  :root {
+  html:not([data-ui-scale="compact"]) [class*="text-[9px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[9.5px]"] {
+    font-size: 10.5px !important;
+  }
+
+  html:not([data-ui-scale="compact"]) [class*="text-[10px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[10.5px]"] {
+    font-size: 11.5px !important;
+  }
+
+  html:not([data-ui-scale="compact"]) [class*="text-[11px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[11.5px]"] {
+    font-size: 12.5px !important;
+  }
+}
+
+/* 3. Desktop 22" - 24" (1536px - 1919px) */
+@media (min-width: 1536px) {
+  html {
+    font-size: 16px;
+    --text-xs: 0.85rem;
+    --text-xs--line-height: 1.48;
+    --text-sm: 0.94rem;
+    --text-sm--line-height: 1.52;
+    --text-base: 1.03rem;
+    --text-base--line-height: 1.58;
+  }
+
+  html:not([data-ui-scale="compact"]) [class*="text-[9px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[9.5px]"] {
+    font-size: 11px !important;
+  }
+
+  html:not([data-ui-scale="compact"]) [class*="text-[10px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[10.5px]"] {
+    font-size: 12px !important;
+  }
+
+  html:not([data-ui-scale="compact"]) [class*="text-[11px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[11.5px]"] {
+    font-size: 13px !important;
+  }
+}
+
+/* 4. Màn hình lớn 27" / 2K / 4K (>= 1920px) */
+@media (min-width: 1920px) {
+  html {
+    font-size: 17px;
     --text-xs: 0.88rem;
     --text-xs--line-height: 1.5;
-    --text-sm: 0.98rem;
+    --text-sm: 0.97rem;
     --text-sm--line-height: 1.55;
     --text-base: 1.06rem;
     --text-base--line-height: 1.6;
   }
 
-  /* Nâng sàn các cỡ chữ px cố định quá nhỏ trên màn hình Desktop */
-  [class*="text-[9px]"],
-  [class*="text-[9.5px]"] {
+  html:not([data-ui-scale="compact"]) [class*="text-[9px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[9.5px]"] {
     font-size: 12px !important;
   }
 
-  [class*="text-[10px]"],
-  [class*="text-[10.5px]"] {
+  html:not([data-ui-scale="compact"]) [class*="text-[10px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[10.5px]"] {
     font-size: 13px !important;
   }
 
-  [class*="text-[11px]"],
-  [class*="text-[11.5px]"] {
+  html:not([data-ui-scale="compact"]) [class*="text-[11px]"],
+  html:not([data-ui-scale="compact"]) [class*="text-[11.5px]"] {
     font-size: 14px !important;
-  }
-
-  [class*="text-[12px]"] {
-    font-size: 14.5px !important;
   }
 }
 
-@media (min-width: 1440px) {
-  html {
-    font-size: 17.5px;
-  }
+/* Tùy chọn người dùng chủ động chỉnh kích thước nội dung toàn web (ưu tiên cao hơn media query) */
+html[data-ui-scale="compact"] {
+  font-size: 14px !important;
+  --text-xs: 0.8rem !important;
+  --text-sm: 0.89rem !important;
+  --text-base: 0.98rem !important;
+}
+
+html[data-ui-scale="medium"] {
+  font-size: 15.5px !important;
+  --text-xs: 0.84rem !important;
+  --text-sm: 0.93rem !important;
+  --text-base: 1.02rem !important;
+}
+
+html[data-ui-scale="large"] {
+  font-size: 17px !important;
+  --text-xs: 0.88rem !important;
+  --text-sm: 0.98rem !important;
+  --text-base: 1.06rem !important;
+}
+
+html[data-ui-scale="large"] [class*="text-[9px]"],
+html[data-ui-scale="large"] [class*="text-[9.5px]"] {
+  font-size: 12px !important;
+}
+
+html[data-ui-scale="large"] [class*="text-[10px]"],
+html[data-ui-scale="large"] [class*="text-[10.5px]"] {
+  font-size: 13px !important;
+}
+
+html[data-ui-scale="large"] [class*="text-[11px]"],
+html[data-ui-scale="large"] [class*="text-[11.5px]"] {
+  font-size: 14px !important;
 }
 
 body {

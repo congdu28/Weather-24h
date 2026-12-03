@@ -15,7 +15,7 @@ import {
   Settings,
   Star
 } from "lucide-react";
-import { CityLocation } from "../types/weather";
+import { CityLocation, UiScalePreset } from "../types/weather";
 import {
   searchCities,
   reverseGeocode,
@@ -35,7 +35,16 @@ interface Props {
   isDarkTheme?: boolean;
   favoriteCities?: CityLocation[];
   onToggleFavoriteCity?: (city: CityLocation) => void;
+  uiScale?: UiScalePreset;
+  onCycleUiScale?: () => void;
 }
+
+const UI_SCALE_META: Record<UiScalePreset, { short: string; label: string }> = {
+  auto: { short: "Aa", label: "Kích thước: Tự động theo màn hình (bấm để đổi)" },
+  compact: { short: "A-", label: "Kích thước: Gọn 90% cho Laptop 14\" (bấm để đổi)" },
+  medium: { short: "Aa", label: "Kích thước: Tiêu chuẩn 100% (bấm để đổi)" },
+  large: { short: "A+", label: "Kích thước: To rõ 112% cho Màn 27\" (bấm để đổi)" }
+};
 
 const emptySubscribe = () => () => {};
 
@@ -51,7 +60,9 @@ export default function Header({
   onSetSearchOpen,
   isDarkTheme = true,
   favoriteCities = [],
-  onToggleFavoriteCity
+  onToggleFavoriteCity,
+  uiScale = "auto",
+  onCycleUiScale
 }: Props) {
   const [internalSearchOpen, setInternalSearchOpen] = useState(false);
   const isSearchOpen = controlledSearchOpen !== undefined ? controlledSearchOpen : internalSearchOpen;
@@ -246,6 +257,27 @@ export default function Header({
             >
               <RefreshCw className="w-4 h-4" />
             </button>
+
+            {/* Nút đổi nhanh kích thước chữ/nội dung (Tự động / Gọn / Chuẩn / To) */}
+            {onCycleUiScale && (
+              <button
+                type="button"
+                onClick={onCycleUiScale}
+                title={UI_SCALE_META[uiScale].label}
+                aria-label={UI_SCALE_META[uiScale].label}
+                className={`px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl border text-xs font-black leading-none transition-all ${
+                  uiScale !== "auto"
+                    ? isDarkTheme
+                      ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
+                      : "bg-amber-50 border-amber-300 text-amber-800 shadow-sm"
+                    : isDarkTheme
+                    ? "bg-white/10 hover:bg-white/15 border-white/15 text-slate-200 hover:text-amber-300"
+                    : "bg-white hover:bg-slate-50 border-slate-300 text-slate-700 shadow-sm hover:text-amber-600"
+                }`}
+              >
+                {UI_SCALE_META[uiScale].short}
+              </button>
+            )}
 
             {/* Nút Cài đặt (Settings ⚙️) */}
             <button
