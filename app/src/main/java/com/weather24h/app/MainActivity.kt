@@ -11,10 +11,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -68,13 +71,15 @@ class MainActivity : ComponentActivity() {
         // Make system bars transparent
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        // Khởi tạo notification channels
+        // Khởi tạo notification channels; đẩy cập nhật Widget sang luồng nền để không chặn khung hình đầu tiên
         WeatherNotificationHelper.initChannels(this)
-        WeatherWidgetProvider.updateAllWidgets(this)
+        lifecycleScope.launch(Dispatchers.Default) {
+            WeatherWidgetProvider.updateAllWidgets(applicationContext)
+        }
 
         setContent {
-            val themeMode by viewModel.themeMode.collectAsState()
-            val cardOpacity by viewModel.cardOpacity.collectAsState()
+            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val cardOpacity by viewModel.cardOpacity.collectAsStateWithLifecycle()
             Weather24hTheme(
                 themeMode = themeMode,
                 cardOpacity = cardOpacity

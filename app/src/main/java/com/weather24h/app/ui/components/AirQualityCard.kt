@@ -2,8 +2,6 @@ package com.weather24h.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -20,13 +19,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weather24h.app.data.model.AirQuality
 import com.weather24h.app.data.model.WeatherData
-import com.weather24h.app.ui.theme.LocalCardOpacity
 import com.weather24h.app.ui.theme.LocalCardBorder
 import com.weather24h.app.ui.theme.LocalCardGlassBg
 import com.weather24h.app.ui.theme.LocalContentTextColor
@@ -34,6 +31,14 @@ import com.weather24h.app.ui.theme.LocalIsDarkTheme
 import com.weather24h.app.ui.theme.LocalSubtextColor
 import java.util.Locale
 import kotlin.math.roundToInt
+
+private val AqiScaleColors = listOf(
+    Color(0xFF10B981),
+    Color(0xFF06D6A0),
+    Color(0xFFFBBF24),
+    Color(0xFFF97316),
+    Color(0xFFEF4444)
+)
 
 data class AirQualityLevelInfo(
     val label: String,
@@ -84,10 +89,9 @@ fun AirQualityCard(
     }
     val pm25 = aqi.pm25
     val pm10 = aqi.pm10
-    val level = getAirQualityLevelInfo(aqi)
+    val level = remember(aqi) { getAirQualityLevelInfo(aqi) }
 
     val isDark = LocalIsDarkTheme.current
-    val cardOpacity = LocalCardOpacity.current
     val contentColor = LocalContentTextColor.current
     val subtextColor = LocalSubtextColor.current
 
@@ -225,48 +229,35 @@ fun AirQualityCard(
                 val progressRatio = remember(pm25) { (pm25.toFloat() / 150f).coerceIn(0.03f, 0.97f) }
                 val levelColor = level.color
 
-                Canvas(
+                Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(16.dp)
-                ) {
-                    val trackHeight = 6.dp.toPx()
-                    val trackY = (size.height - trackHeight) / 2f
-                    val cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                        .drawWithCache {
+                            val trackHeight = 6.dp.toPx()
+                            val trackY = (size.height - trackHeight) / 2f
+                            val cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                            val trackBrush = Brush.horizontalGradient(colors = AqiScaleColors)
+                            val indicatorX = size.width * progressRatio
+                            val centerY = size.height / 2f
+                            val outerRadius = 6.dp.toPx()
+                            val ringStroke = Stroke(width = 2.dp.toPx())
+                            val trackSize = Size(size.width, trackHeight)
+                            val trackTopLeft = Offset(0f, trackY)
+                            val indicatorCenter = Offset(indicatorX, centerY)
 
-                    // Thanh dải màu gradient nền
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFF10B981), // Tuyệt vời
-                                Color(0xFF06D6A0), // Tốt
-                                Color(0xFFFBBF24), // Trung bình
-                                Color(0xFFF97316), // Kém
-                                Color(0xFFEF4444)  // Nguy hại
-                            )
-                        ),
-                        topLeft = Offset(0f, trackY),
-                        size = Size(size.width, trackHeight),
-                        cornerRadius = cornerRadius
-                    )
-
-                    // Điểm mốc chỉ số hiện tại
-                    val indicatorX = size.width * progressRatio
-                    val centerY = size.height / 2f
-                    val outerRadius = 6.dp.toPx()
-
-                    drawCircle(
-                        color = Color.White,
-                        radius = outerRadius,
-                        center = Offset(indicatorX, centerY)
-                    )
-                    drawCircle(
-                        color = levelColor,
-                        radius = outerRadius,
-                        center = Offset(indicatorX, centerY),
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                }
+                            onDrawBehind {
+                                drawRoundRect(
+                                    brush = trackBrush,
+                                    topLeft = trackTopLeft,
+                                    size = trackSize,
+                                    cornerRadius = cornerRadius
+                                )
+                                drawCircle(color = Color.White, radius = outerRadius, center = indicatorCenter)
+                                drawCircle(color = levelColor, radius = outerRadius, center = indicatorCenter, style = ringStroke)
+                            }
+                        }
+                )
 
                 // Nhãn mốc thước đo
                 Row(

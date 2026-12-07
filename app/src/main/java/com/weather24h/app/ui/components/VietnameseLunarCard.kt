@@ -60,6 +60,14 @@ import kotlin.math.sin
 private const val PREF_FILE = "weather24h_prefs"
 private const val PREF_BIRTH_YEAR = "lunar_user_birth_year"
 
+private val LunarIconGradient = Brush.linearGradient(listOf(Color(0xFFFFB703), Color(0xFFFB8500)))
+private val LunarBtnGradientDark = Brush.horizontalGradient(
+    listOf(Color(0xFFFFB703).copy(alpha = 0.24f), Color(0xFFFB8500).copy(alpha = 0.34f))
+)
+private val LunarBtnGradientLight = Brush.horizontalGradient(
+    listOf(Color(0xFFFFB703).copy(alpha = 0.28f), Color(0xFFF59E0B).copy(alpha = 0.38f))
+)
+
 enum class LunarDialogTab(val label: String, val icon: ImageVector) {
     DETAIL("Chi tiết", Icons.Default.AutoAwesome),
     MONTH("Lịch tháng", Icons.Default.CalendarMonth),
@@ -118,7 +126,7 @@ fun VietnameseLunarCard(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(Color(0xFFFFB703), Color(0xFFFB8500)))),
+                            .background(LunarIconGradient),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -325,10 +333,14 @@ fun VietnameseLunarCard(
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                val goodShort = almanac.goodActivities.take(4).joinToString(", ") { it.label }
-                    .ifEmpty { almanac.truc.goodText }
-                val badShort = (almanac.badDays.map { "Phạm ${it.name}" } + almanac.badActivities.take(3).map { it.label })
-                    .joinToString(", ").ifEmpty { almanac.truc.badText }
+                val goodShort = remember(almanac) {
+                    almanac.goodActivities.take(4).joinToString(", ") { it.label }
+                        .ifEmpty { almanac.truc.goodText }
+                }
+                val badShort = remember(almanac) {
+                    (almanac.badDays.map { "Phạm ${it.name}" } + almanac.badActivities.take(3).map { it.label })
+                        .joinToString(", ").ifEmpty { almanac.truc.badText }
+                }
 
                 Text(
                     text = "✅ Nên: $goodShort",
@@ -380,27 +392,32 @@ fun VietnameseLunarCard(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 val nowHour = remember { LocalTime.now().hour }
+                val hoangDaoHours = remember(almanac) { almanac.hours.filter { it.isHoangDao } }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    almanac.hours.filter { it.isHoangDao }.forEach { h ->
+                    hoangDaoHours.forEach { h ->
                         val isNow = isToday && h.containsHour(nowHour)
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isNow) Color(0xFFFFB703).copy(alpha = 0.25f)
-                            else if (isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.05f),
-                            border = BorderStroke(
-                                if (isNow) 1.dp else 0.5.dp,
-                                if (isNow) Color(0xFFFFB703) else LocalCardBorder.current
-                            )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    if (isNow) Color(0xFFFFB703).copy(alpha = 0.25f)
+                                    else if (isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.05f)
+                                )
+                                .border(
+                                    if (isNow) 1.dp else 0.5.dp,
+                                    if (isNow) Color(0xFFFFB703) else LocalCardBorder.current,
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = "${h.chi} (${h.range})${if (h.isBest) " ★" else ""}",
                                 color = contentColor.copy(alpha = 0.88f),
                                 fontSize = 11.sp,
-                                fontWeight = if (h.isBest || isNow) FontWeight.SemiBold else FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                fontWeight = if (h.isBest || isNow) FontWeight.SemiBold else FontWeight.Medium
                             )
                         }
                     }
@@ -410,10 +427,7 @@ fun VietnameseLunarCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             // 6. Các nút truy cập nhanh Toàn màn hình
-            val btnGradient = Brush.horizontalGradient(
-                if (isDark) listOf(Color(0xFFFFB703).copy(alpha = 0.24f), Color(0xFFFB8500).copy(alpha = 0.34f))
-                else listOf(Color(0xFFFFB703).copy(alpha = 0.28f), Color(0xFFF59E0B).copy(alpha = 0.38f))
-            )
+            val btnGradient = if (isDark) LunarBtnGradientDark else LunarBtnGradientLight
             val btnBorderColor = if (isDark) Color(0xFFFFB703).copy(alpha = 0.55f) else Color(0xFFD97706).copy(alpha = 0.50f)
             val btnContentColor = if (isDark) Color(0xFFFFD166) else Color(0xFF92400E)
 

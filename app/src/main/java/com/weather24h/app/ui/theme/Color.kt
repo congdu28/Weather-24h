@@ -25,9 +25,6 @@ val DarkNavy = Color(0xFF0F172A)
 val CardGlassBgDark = Color(0xB80F172A) // Deep frosted navy (high contrast against sky)
 val CardBorderDark = Color(0x18FFFFFF)
 
-val CardGlassBgLight = Color(0xF2FFFFFF) // Frosted pure white
-val CardBorderLight = Color(0x100F172A)
-
 // Default fallbacks
 val CardGlassBg = CardGlassBgDark
 val CardBorder = CardBorderDark
@@ -138,11 +135,6 @@ fun getSkyGradientColors(type: WeatherType, isDay: Boolean, isDarkTheme: Boolean
         WeatherType.THUNDERSTORM -> Triple(Color(0xFF1E1436), Color(0xFF170E2B), Color(0xFF0F081E))
         WeatherType.SNOW -> Triple(Color(0xFF1E3A5F), Color(0xFF194C78), Color(0xFF0C2440))
     }
-}
-
-fun getSkyGradient(type: WeatherType, isDay: Boolean, isDarkTheme: Boolean = true): Brush {
-    val (top, mid, bottom) = getSkyGradientColors(type, isDay, isDarkTheme)
-    return Brush.verticalGradient(listOf(top, mid, bottom))
 }
 
 @Composable

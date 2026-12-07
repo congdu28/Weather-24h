@@ -118,21 +118,15 @@ fun WeatherMetricsGrid(
             )
         }
 
-        // Row 1: UV & Humidity
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max)
-        ) {
+        // Row 1: UV & Humidity (không dùng IntrinsicSize.Max để tránh double-measure khi cuộn)
+        Row(modifier = Modifier.fillMaxWidth()) {
             MetricCard(
                 icon = Icons.Default.WbSunny,
                 title = "CHỈ SỐ UV",
                 value = String.format("%.1f", displayUv),
                 subtext = uvSubtext,
                 accentColor = getUvColor(displayUv),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(12.dp))
             MetricCard(
@@ -141,29 +135,21 @@ fun WeatherMetricsGrid(
                 value = "${current.humidity}%",
                 subtext = humiditySubtext,
                 accentColor = Color(0xFF48CAE4),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         // Row 2: Wind & Feels Like
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max)
-        ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             MetricCard(
                 icon = Icons.Default.Air,
                 title = "GIÓ",
                 value = "${current.windSpeed.roundToInt()} km/h",
                 subtext = "Hướng ${current.windDirectionText} • $windDesc",
                 accentColor = Color(0xFF06D6A0),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(12.dp))
             MetricCard(
@@ -172,29 +158,21 @@ fun WeatherMetricsGrid(
                 value = "${current.feelsLike.roundToInt()}°C",
                 subtext = feelsLikeSubtext,
                 accentColor = Color(0xFFFFD166),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         // Row 3: Sunrise/Sunset & Visibility
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max)
-        ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             MetricCard(
                 icon = Icons.Default.WbTwilight,
                 title = "MẶT TRỜI MỌC/LẶN",
                 value = todayDaily?.sunrise ?: "05:45",
                 subtext = "Lặn: ${todayDaily?.sunset ?: "18:15"}",
                 accentColor = Color(0xFFF3904F),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(12.dp))
             MetricCard(
@@ -203,29 +181,21 @@ fun WeatherMetricsGrid(
                 value = "${current.visibilityKm.roundToInt()} km",
                 subtext = visibilitySubtext,
                 accentColor = Color(0xFF118AB2),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         // Row 4: Pressure & Precipitation
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max)
-        ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             MetricCard(
                 icon = Icons.Default.Speed,
                 title = "ÁP SUẤT",
                 value = "${current.surfacePressure.roundToInt()} hPa",
                 subtext = pressureSubtext,
                 accentColor = if (isDark) Color.White.copy(alpha = 0.85f) else Color(0xFF334155),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(12.dp))
             MetricCard(
@@ -234,9 +204,7 @@ fun WeatherMetricsGrid(
                 value = "$effectivePrecip mm",
                 subtext = precipSubtext,
                 accentColor = Color(0xFF38BDF8),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -253,13 +221,14 @@ fun MetricCard(
 ) {
     Box(
         modifier = modifier
+            .heightIn(min = 112.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(LocalCardGlassBg.current)
             .border(0.5.dp, LocalCardBorder.current, RoundedCornerShape(20.dp))
             .padding(14.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(

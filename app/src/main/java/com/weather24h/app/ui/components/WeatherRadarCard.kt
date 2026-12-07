@@ -17,6 +17,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -35,9 +37,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,6 +56,23 @@ import com.weather24h.app.ui.theme.LocalIsDarkTheme
 import com.weather24h.app.ui.theme.LocalSubtextColor
 import java.util.Locale
 
+private val RadarLegendGradient = Brush.horizontalGradient(
+    colors = listOf(
+        Color(0xFF22C55E),
+        Color(0xFFEAB308),
+        Color(0xFFF97316),
+        Color(0xFFA855F7)
+    )
+)
+
+private val RadarFacadeGradient = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF071326),
+        Color(0xFF0B1F3A),
+        Color(0xFF020617)
+    )
+)
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WeatherRadarCard(
@@ -58,15 +80,14 @@ fun WeatherRadarCard(
     modifier: Modifier = Modifier
 ) {
     var showFullscreenDialog by remember { mutableStateOf(false) }
-    // Nguồn Radar: "windy" (Mượt nhất dùng WebGL GPU) hoặc "rainviewer" (Trạm mặt đất 2D tương thích cao)
+    // Click-to-Load Facade: mặc định KHÔNG khởi tạo WebView WebGL trong LazyColumn để tránh lag cuộn & tốn RAM trên máy cấu hình thấp
+    var isInlineLoaded by remember { mutableStateOf(false) }
     var selectedEngine by remember { mutableStateOf("windy") }
-    // Lớp hiển thị: "radar" (Mưa), "satellite" (Mây), "wind" (Gió - hỗ trợ trên Windy)
     var selectedLayer by remember { mutableStateOf("radar") }
-    // Trạng thái sự cố WebGL trên thiết bị để hiển thị thông báo và tự động chuyển sang RainViewer
     var hasWebGLError by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableIntStateOf(0) }
-    var isPreviewLoading by remember(selectedEngine, selectedLayer, reloadKey) { mutableStateOf(true) }
-    var isFullscreenLoading by remember(selectedEngine, selectedLayer, reloadKey) { mutableStateOf(true) }
+    var isPreviewLoading by remember { mutableStateOf(true) }
+    var isFullscreenLoading by remember { mutableStateOf(true) }
 
     val isDark = LocalIsDarkTheme.current
     val subtextColor = LocalSubtextColor.current
@@ -85,37 +106,29 @@ fun WeatherRadarCard(
     val shortPinLabel = remember(weather.location.name) {
         weather.location.name.substringBefore(",").trim().ifBlank { weather.location.name }
     }
+    val coordsLabel = remember(lat, lon) {
+        String.format(Locale.US, "%.2f, %.2f", lat, lon)
+    }
     val accentColor = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
 
-    // Xử lý khi WebGL của Windy bị lỗi trên một số GPU/thiết bị
-    val onRadarFailure: (String) -> Unit = { _ ->
-        hasWebGLError = true
-        if (selectedEngine == "windy") {
-            selectedEngine = "rainviewer"
-            if (selectedLayer == "wind") selectedLayer = "radar"
+    val onRadarFailure: (String) -> Unit = remember {
+        {
+            hasWebGLError = true
+            if (selectedEngine == "windy") {
+                selectedEngine = "rainviewer"
+                if (selectedLayer == "wind") selectedLayer = "radar"
+            }
         }
     }
 
-    // Hàm tạo URL bản đồ động theo Engine và Layer:
-    // Nâng mức zoom mặc định lên 10 (preview) và 11 (fullscreen) + bật marker=true, detailLat/Lon
-    // để hiển thị chính xác cấp Xã/Phường/Huyện (như xã Hoằng Thanh) thay vì bị gom chung vào TP. Thanh Hóa ở mức zoom xa.
-    fun buildMapUrl(engine: String, layer: String, isFullscreen: Boolean): String {
-        val latStr = String.format(Locale.US, "%.4f", lat)
-        val lonStr = String.format(Locale.US, "%.4f", lon)
-        return if (engine == "windy") {
-            val zoom = if (isFullscreen) 11 else 10
-            val windyOverlay = when (layer) {
-                "satellite" -> "satellite"
-                "wind" -> "wind"
-                else -> "radar"
-            }
-            val product = if (layer == "wind") "ecmwf" else windyOverlay
-            "https://embed.windy.com/embed2.html?lat=$latStr&lon=$lonStr&detailLat=$latStr&detailLon=$lonStr&zoom=$zoom&level=surface&overlay=$windyOverlay&product=$product&menu=&message=false&marker=true&calendar=now&pressure=&type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&radarRange=-1"
-        } else {
-            val zoom = if (isFullscreen) 11 else 10
-            val rvLayer = if (layer == "satellite") "satellite" else "radar"
-            "https://www.rainviewer.com/map.html?loc=$latStr,$lonStr,$zoom&oFa=0&oC=1&oU=0&oCS=1&oF=0&oAP=1&c=3&o=83&lm=1&layer=$rvLayer&sm=1&sn=1"
-        }
+    val previewUrl = remember(selectedEngine, selectedLayer, lat, lon, reloadKey) {
+        buildRadarMapUrl(selectedEngine, selectedLayer, lat, lon, isFullscreen = false)
+    }
+
+    val layerLabel = when (selectedLayer) {
+        "satellite" -> "Vệ tinh Mây"
+        "wind" -> "Gió động"
+        else -> "Radar Mưa"
     }
 
     // Khối thẻ xem nhanh Radar trên màn hình chính
@@ -128,7 +141,7 @@ fun WeatherRadarCard(
             .clip(RoundedCornerShape(20.dp))
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            // Header: Title & Fullscreen action button
+            // Header: Title & Action buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -161,7 +174,7 @@ fun WeatherRadarCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "📍 $locationFullName (${String.format(Locale.US, "%.2f, %.2f", lat, lon)})",
+                            text = "📍 $locationFullName ($coordsLabel)",
                             color = subtextColor,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Medium,
@@ -177,18 +190,21 @@ fun WeatherRadarCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Nút làm mới radar
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9),
-                        border = BorderStroke(
-                            0.5.dp,
-                            if (isDark) Color.White.copy(alpha = 0.08f) else Color(0x150F172A)
-                        ),
-                        modifier = Modifier.clickable { reloadKey++ }
-                    ) {
+                    if (isInlineLoaded) {
                         Box(
-                            modifier = Modifier.padding(6.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9))
+                                .border(
+                                    0.5.dp,
+                                    if (isDark) Color.White.copy(alpha = 0.08f) else Color(0x150F172A),
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable {
+                                    isPreviewLoading = true
+                                    reloadKey++
+                                }
+                                .padding(6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -201,19 +217,22 @@ fun WeatherRadarCard(
                     }
 
                     // Nút Phóng to toàn màn hình
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isDark) Color(0xFF38BDF8).copy(alpha = 0.18f) else Color(0xFFE0F2FE),
-                        border = BorderStroke(
-                            0.5.dp,
-                            if (isDark) Color(0xFF38BDF8).copy(alpha = 0.25f) else Color(0xFF0284C7).copy(alpha = 0.20f)
-                        ),
-                        modifier = Modifier.clickable { showFullscreenDialog = true }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isDark) Color(0xFF38BDF8).copy(alpha = 0.18f) else Color(0xFFE0F2FE))
+                            .border(
+                                0.5.dp,
+                                if (isDark) Color(0xFF38BDF8).copy(alpha = 0.25f) else Color(0xFF0284C7).copy(alpha = 0.20f),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable {
+                                isFullscreenLoading = true
+                                showFullscreenDialog = true
+                            }
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Fullscreen,
                                 contentDescription = "Toàn màn hình",
@@ -242,7 +261,7 @@ fun WeatherRadarCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LayerPill(
-                    title = "⚡ Windy (Mượt)",
+                    title = "⚡ Windy (WebGL)",
                     isSelected = selectedEngine == "windy",
                     isDark = isDark,
                     onClick = {
@@ -252,7 +271,7 @@ fun WeatherRadarCard(
                     modifier = Modifier.weight(1f)
                 )
                 LayerPill(
-                    title = "📡 RainViewer (Ổn định)",
+                    title = "📡 RainViewer (Nhẹ)",
                     isSelected = selectedEngine == "rainviewer",
                     isDark = isDark,
                     onClick = {
@@ -265,7 +284,6 @@ fun WeatherRadarCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Thông báo cảnh báo WebGL thông minh (nếu máy có GPU không hỗ trợ WebGL đầy đủ)
             AnimatedVisibility(
                 visible = hasWebGLError,
                 enter = fadeIn(),
@@ -291,7 +309,7 @@ fun WeatherRadarCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "WebGL chưa sẵn sàng trên máy này. Đã tự động chuyển sang bản đồ RainViewer ổn định.",
+                            text = "WebGL chưa sẵn sàng trên máy này. Đã tự động chuyển sang RainViewer ổn định.",
                             color = if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E),
                             fontSize = 10.5.sp,
                             lineHeight = 14.sp,
@@ -345,11 +363,11 @@ fun WeatherRadarCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Bản đồ nhúng xem nhanh (Có lớp che cảm ứng chống giật lag cuộn trang)
+            // Vùng bản đồ: mặc định hiển thị Radar Facade siêu nhẹ để cuộn mượt 60/120 FPS
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(if (isInlineLoaded) 210.dp else 176.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xFF020617))
             ) {
@@ -364,9 +382,32 @@ fun WeatherRadarCard(
                             fontSize = 12.sp
                         )
                     }
+                } else if (!isInlineLoaded) {
+                    RadarPreviewFacade(
+                        locationLabel = shortPinLabel,
+                        coordsLabel = coordsLabel,
+                        layerLabel = layerLabel,
+                        engineLabel = if (selectedEngine == "windy") "Windy" else "RainViewer",
+                        conditionText = weather.current.condition.description,
+                        onOpenFullscreen = {
+                            isFullscreenLoading = true
+                            showFullscreenDialog = true
+                        },
+                        onLoadInline = {
+                            isPreviewLoading = true
+                            isInlineLoaded = true
+                        }
+                    )
                 } else {
-                    val previewUrl = buildMapUrl(selectedEngine, selectedLayer, isFullscreen = false)
-                    key(selectedEngine, selectedLayer, lat, lon, reloadKey) {
+                    key(lat, lon) {
+                        var inlineWebView by remember { mutableStateOf<WebView?>(null) }
+                        DisposableEffect(Unit) {
+                            onDispose {
+                                inlineWebView?.let { releaseRadarWebView(it) }
+                                inlineWebView = null
+                            }
+                        }
+
                         AndroidView(
                             factory = { ctx ->
                                 WebView(ctx).apply {
@@ -379,11 +420,14 @@ fun WeatherRadarCard(
                                         onFallbackNeeded = onRadarFailure,
                                         onLoadingChanged = { isPreviewLoading = it }
                                     )
+                                    tag = previewUrl
+                                    inlineWebView = this
                                 }
                             },
                             update = { webView ->
                                 if (webView.tag != previewUrl) {
                                     webView.tag = previewUrl
+                                    isPreviewLoading = true
                                     webView.loadUrl(previewUrl)
                                 }
                             },
@@ -391,7 +435,6 @@ fun WeatherRadarCard(
                         )
                     }
 
-                    // Ghim định vị chính xác tại tâm bản đồ Preview (giúp nhận diện rõ vị trí xã/phường đang chọn)
                     if (!isPreviewLoading) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -399,16 +442,14 @@ fun WeatherRadarCard(
                                 .align(Alignment.Center)
                                 .offset(y = (-12).dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFF0F172A).copy(alpha = 0.85f),
-                                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.85f)),
-                                shadowElevation = 4.dp
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF0F172A).copy(alpha = 0.88f))
+                                    .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.85f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Default.LocationOn,
                                         contentDescription = null,
@@ -436,7 +477,6 @@ fun WeatherRadarCard(
                         }
                     }
 
-                    // Lớp phủ chờ tải màu tối (Dark loading placeholder chống nhấp nháy)
                     if (isPreviewLoading) {
                         Box(
                             modifier = Modifier
@@ -452,7 +492,7 @@ fun WeatherRadarCard(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Đang tải dữ liệu Radar tại $shortPinLabel...",
+                                    text = "Đang tải Radar tại $shortPinLabel...",
                                     color = Color.White.copy(alpha = 0.75f),
                                     fontSize = 11.5.sp
                                 )
@@ -460,45 +500,68 @@ fun WeatherRadarCard(
                         }
                     }
 
-                    // TẤM LẮN CẢM ỨNG (Touch Shield Overlay):
-                    // Chống bắt sự kiện cuộn dọc, giúp cuộn danh sách mượt mà 120Hz không hề bị đơ/khựng.
-                    // Chạm vào bất kỳ vị trí nào sẽ lập tức mở toàn màn hình tương tác!
+                    // Touch shield: không chặn cuộn dọc, chạm mở toàn màn hình
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .clickable { showFullscreenDialog = true }
+                            .clickable {
+                                isFullscreenLoading = true
+                                showFullscreenDialog = true
+                            }
                     )
 
-                    // Nút bấm gợi ý mở toàn màn hình ở góc dưới
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Black.copy(alpha = 0.72f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                    // Nút đóng xem nhanh để giải phóng RAM WebView
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.72f))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
+                            .clickable { isInlineLoaded = false }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "✕ Tạm ẩn",
+                            color = Color.White.copy(alpha = 0.92f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(8.dp)
-                            .clickable { showFullscreenDialog = true }
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.72f))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                            .clickable {
+                                isFullscreenLoading = true
+                                showFullscreenDialog = true
+                            }
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
                     ) {
                         Text(
-                            text = "🔍 Chạm để tương tác toàn màn hình ↗",
+                            text = "🔍 Tương tác toàn màn hình ↗",
                             color = Color.White.copy(alpha = 0.95f),
                             fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-
-            // Dải chú thích màu lượng mưa (Color Legend)
             RadarLegendBar(isDark = isDark)
         }
     }
 
-    // Hộp thoại phóng to toàn màn hình Radar tương tác hoàn toàn (Interactive Fullscreen Map)
+    // Hộp thoại phóng to toàn màn hình Radar tương tác hoàn toàn
     if (showFullscreenDialog) {
+        val fullUrl = remember(selectedEngine, selectedLayer, lat, lon, reloadKey) {
+            buildRadarMapUrl(selectedEngine, selectedLayer, lat, lon, isFullscreen = true)
+        }
         Dialog(
             onDismissRequest = { showFullscreenDialog = false },
             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -508,7 +571,7 @@ fun WeatherRadarCard(
                 color = Color(0xFF0F172A)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Top Bar trong chế độ Fullscreen: ưu tiên hiển thị đầy đủ tên Xã/Phường/Tỉnh và nút Định tâm vị trí
+                    // Top Bar Fullscreen
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -555,17 +618,18 @@ fun WeatherRadarCard(
 
                         Spacer(modifier = Modifier.width(6.dp))
 
-                        // Nút định tâm lại đúng vị trí xã/phường đang chọn
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF38BDF8).copy(alpha = 0.18f),
-                            border = BorderStroke(0.8.dp, Color(0xFF38BDF8).copy(alpha = 0.45f)),
-                            modifier = Modifier.clickable { reloadKey++ }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF38BDF8).copy(alpha = 0.18f))
+                                .border(0.8.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    isFullscreenLoading = true
+                                    reloadKey++
+                                }
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Default.MyLocation,
                                     contentDescription = "Về vị trí đã chọn",
@@ -584,7 +648,7 @@ fun WeatherRadarCard(
                         }
                     }
 
-                    // Thanh công cụ chọn Lớp (Mưa / Mây / Gió) và Nguồn (Windy / RainViewer) trên cùng một thanh gọn gàng
+                    // Thanh chọn Lớp & Nguồn
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -594,92 +658,36 @@ fun WeatherRadarCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (selectedLayer == "radar") Color(0xFF38BDF8) else Color.White.copy(alpha = 0.10f),
-                                modifier = Modifier.clickable { selectedLayer = "radar" }
-                            ) {
-                                Text(
-                                    text = "🌧️ Mưa",
-                                    color = if (selectedLayer == "radar") Color.Black else Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (selectedLayer == "satellite") Color(0xFF38BDF8) else Color.White.copy(alpha = 0.10f),
-                                modifier = Modifier.clickable { selectedLayer = "satellite" }
-                            ) {
-                                Text(
-                                    text = "☁️ Mây",
-                                    color = if (selectedLayer == "satellite") Color.Black else Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-
+                            FullscreenChip("🌧️ Mưa", selectedLayer == "radar") { selectedLayer = "radar" }
+                            FullscreenChip("☁️ Mây", selectedLayer == "satellite") { selectedLayer = "satellite" }
                             if (selectedEngine == "windy") {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = if (selectedLayer == "wind") Color(0xFF38BDF8) else Color.White.copy(alpha = 0.10f),
-                                    modifier = Modifier.clickable { selectedLayer = "wind" }
-                                ) {
-                                    Text(
-                                        text = "💨 Gió",
-                                        color = if (selectedLayer == "wind") Color.Black else Color.White,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                FullscreenChip("💨 Gió", selectedLayer == "wind") { selectedLayer = "wind" }
                             }
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (selectedEngine == "windy") Color(0xFF38BDF8) else Color.White.copy(alpha = 0.12f),
-                                modifier = Modifier.clickable {
-                                    hasWebGLError = false
-                                    selectedEngine = "windy"
-                                }
-                            ) {
-                                Text(
-                                    text = "Windy",
-                                    color = if (selectedEngine == "windy") Color.Black else Color.White,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
-                                )
+                            FullscreenChip("Windy", selectedEngine == "windy") {
+                                hasWebGLError = false
+                                selectedEngine = "windy"
                             }
-
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (selectedEngine == "rainviewer") Color(0xFF38BDF8) else Color.White.copy(alpha = 0.12f),
-                                modifier = Modifier.clickable {
-                                    selectedEngine = "rainviewer"
-                                    if (selectedLayer == "wind") selectedLayer = "radar"
-                                }
-                            ) {
-                                Text(
-                                    text = "RainViewer",
-                                    color = if (selectedEngine == "rainviewer") Color.Black else Color.White,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
-                                )
+                            FullscreenChip("RainViewer", selectedEngine == "rainviewer") {
+                                selectedEngine = "rainviewer"
+                                if (selectedLayer == "wind") selectedLayer = "radar"
                             }
                         }
                     }
 
-                    // Bản đồ tương tác toàn màn hình (Cho phép xoay, kéo, zoom, xem loop)
+                    // Bản đồ tương tác toàn màn hình (tái sử dụng 1 WebView + release sạch khi đóng Dialog)
                     Box(modifier = Modifier.weight(1f)) {
-                        val fullUrl = buildMapUrl(selectedEngine, selectedLayer, isFullscreen = true)
-                        key(selectedEngine, selectedLayer, lat, lon, reloadKey) {
+                        key(lat, lon) {
+                            var fullscreenWebView by remember { mutableStateOf<WebView?>(null) }
+                            DisposableEffect(Unit) {
+                                onDispose {
+                                    fullscreenWebView?.let { releaseRadarWebView(it) }
+                                    fullscreenWebView = null
+                                }
+                            }
+
                             AndroidView(
                                 factory = { ctx ->
                                     WebView(ctx).apply {
@@ -692,13 +700,21 @@ fun WeatherRadarCard(
                                             onFallbackNeeded = onRadarFailure,
                                             onLoadingChanged = { isFullscreenLoading = it }
                                         )
+                                        tag = fullUrl
+                                        fullscreenWebView = this
+                                    }
+                                },
+                                update = { webView ->
+                                    if (webView.tag != fullUrl) {
+                                        webView.tag = fullUrl
+                                        isFullscreenLoading = true
+                                        webView.loadUrl(fullUrl)
                                     }
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
 
-                        // Lớp phủ chờ tải toàn màn hình chống chớp trắng
                         if (isFullscreenLoading) {
                             Box(
                                 modifier = Modifier
@@ -723,7 +739,6 @@ fun WeatherRadarCard(
                         }
                     }
 
-                    // Chú thích ở chân trang Fullscreen
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -740,12 +755,199 @@ fun WeatherRadarCard(
 }
 
 /**
- * Cấu hình WebView chuyên biệt cho Radar WebGL và bản đồ khí tượng:
- * - Kích hoạt tăng tốc phần cứng GPU để đạt 60-120fps.
- * - Ghi đè Geolocation & loại bỏ chấm xanh IP Geolocation sai lệch của Windy (tránh việc chọn xã Hoằng Thanh nhưng chấm xanh lại nhảy về TP. Thanh Hóa).
- * - Gắn ghim & nhãn tên vị trí chính xác lên bản đồ Leaflet tại đúng tọa độ (lat, lon).
- * - Tự động phát hiện lỗi WebGL/GPU để chuyển đổi dự phòng mượt mà sang RainViewer.
+ * Thẻ đại diện Radar siêu nhẹ (Zero WebView / Zero WebGL) giúp cuộn màn hình chính mượt mà tuyệt đối.
  */
+@Composable
+private fun RadarPreviewFacade(
+    locationLabel: String,
+    coordsLabel: String,
+    layerLabel: String,
+    engineLabel: String,
+    conditionText: String,
+    onOpenFullscreen: () -> Unit,
+    onLoadInline: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RadarFacadeGradient)
+            .clickable { onOpenFullscreen() }
+    ) {
+        // Lưới vòng tròn đồng tâm radar tĩnh siêu nhẹ (1 draw pass, 0 animation)
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width * 0.5f, size.height * 0.5f)
+            val maxR = minOf(size.width, size.height) * 0.46f
+            val ringColor = Color(0xFF38BDF8).copy(alpha = 0.14f)
+            val stroke = Stroke(width = 1.dp.toPx())
+            drawCircle(color = ringColor, radius = maxR * 0.38f, center = center, style = stroke)
+            drawCircle(color = ringColor, radius = maxR * 0.72f, center = center, style = stroke)
+            drawCircle(color = ringColor, radius = maxR, center = center, style = stroke)
+            drawLine(color = ringColor, start = Offset(0f, center.y), end = Offset(size.width, center.y), strokeWidth = 1f)
+            drawLine(color = ringColor, start = Offset(center.x, 0f), end = Offset(center.x, size.height), strokeWidth = 1f)
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF0F172A).copy(alpha = 0.78f))
+                    .border(0.8.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = Color(0xFF38BDF8),
+                    modifier = Modifier.size(13.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "$locationLabel • $conditionText",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Bản đồ $layerLabel ($engineLabel) • $coordsLabel",
+                color = Color(0xFFCBD5E1),
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF38BDF8))
+                        .clickable { onOpenFullscreen() }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Fullscreen,
+                            contentDescription = null,
+                            tint = Color(0xFF020617),
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Mở Radar trực tiếp",
+                            color = Color(0xFF020617),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
+                        .clickable { onLoadInline() }
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "Xem tại đây",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullscreenChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (selected) Color(0xFF38BDF8) else Color.White.copy(alpha = 0.11f))
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) Color.Black else Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+private fun buildRadarMapUrl(
+    engine: String,
+    layer: String,
+    lat: Double,
+    lon: Double,
+    isFullscreen: Boolean
+): String {
+    val latStr = String.format(Locale.US, "%.4f", lat)
+    val lonStr = String.format(Locale.US, "%.4f", lon)
+    val zoom = if (isFullscreen) 11 else 10
+    return if (engine == "windy") {
+        val windyOverlay = when (layer) {
+            "satellite" -> "satellite"
+            "wind" -> "wind"
+            else -> "radar"
+        }
+        val product = if (layer == "wind") "ecmwf" else windyOverlay
+        "https://embed.windy.com/embed2.html?lat=$latStr&lon=$lonStr&detailLat=$latStr&detailLon=$lonStr&zoom=$zoom&level=surface&overlay=$windyOverlay&product=$product&menu=&message=false&marker=true&calendar=now&pressure=&type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&radarRange=-1"
+    } else {
+        val rvLayer = if (layer == "satellite") "satellite" else "radar"
+        "https://www.rainviewer.com/map.html?loc=$latStr,$lonStr,$zoom&oFa=0&oC=1&oU=0&oCS=1&oF=0&oAP=1&c=3&o=83&lm=1&layer=$rvLayer&sm=1&sn=1"
+    }
+}
+
+private fun releaseRadarWebView(webView: WebView) {
+    try {
+        webView.stopLoading()
+        webView.onPause()
+        webView.webChromeClient = null
+        webView.webViewClient = WebViewClient()
+        webView.loadUrl("about:blank")
+        webView.removeAllViews()
+        webView.destroy()
+    } catch (_: Exception) {
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
 private fun configureRadarWebView(
     webView: WebView,
     url: String,
@@ -768,7 +970,6 @@ private fun configureRadarWebView(
                 var targetLon = $lon;
                 var targetLabel = '$safeLabel';
 
-                // 1. Ghi đè navigator.geolocation để trang nhúng luôn nhận đúng tọa độ địa điểm đang chọn
                 if (navigator.geolocation) {
                     var mockPos = {
                         coords: {
@@ -791,7 +992,6 @@ private fun configureRadarWebView(
                     };
                 }
 
-                // 2. Ẩn chấm xanh IP Geolocation mặc định của Windy (vốn trỏ về trạm IP trung tâm tỉnh/thành phố)
                 if (!document.getElementById('w24h-radar-style')) {
                     var style = document.createElement('style');
                     style.id = 'w24h-radar-style';
@@ -802,7 +1002,6 @@ private fun configureRadarWebView(
                     document.head.appendChild(style);
                 }
 
-                // 3. Gắn ghim nhãn vị trí chính xác lên bản đồ Leaflet của Windy / RainViewer
                 var attempts = 0;
                 var attachPin = function() {
                     attempts++;
@@ -821,7 +1020,7 @@ private fun configureRadarWebView(
                         window.__w24hMarker = L.marker([targetLat, targetLon], { icon: icon, interactive: false }).addTo(mapObj);
                         return;
                     }
-                    if (attempts < 20) {
+                    if (attempts < 16) {
                         setTimeout(attachPin, 450);
                     }
                 };
@@ -835,9 +1034,7 @@ private fun configureRadarWebView(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         )
-        // Loại bỏ triệt để hiện tượng nháy trắng khi WebView khởi tạo hoặc tải trang
         setBackgroundColor(android.graphics.Color.parseColor("#020617"))
-        // Kích hoạt phần cứng GPU
         setLayerType(View.LAYER_TYPE_HARDWARE, null)
         isVerticalScrollBarEnabled = false
         isHorizontalScrollBarEnabled = false
@@ -876,7 +1073,7 @@ private fun configureRadarWebView(
                 detail: RenderProcessGoneDetail?
             ): Boolean {
                 onFallbackNeeded("Tiến trình kết xuất đồ họa WebView gặp sự cố.")
-                return true // Ngăn ngừa sập ứng dụng chính
+                return true
             }
 
             override fun onReceivedError(
@@ -889,41 +1086,25 @@ private fun configureRadarWebView(
         }
 
         webChromeClient = object : WebChromeClient() {
-            // Chặn đứng hoàn toàn hộp thoại window.alert() của Windy khi gặp sự cố WebGL
-            override fun onJsAlert(
-                view: WebView?,
-                url: String?,
-                message: String?,
-                result: JsResult?
-            ): Boolean {
-                result?.confirm() // Giải phóng ngay lập tức luồng JS để không bị đơ
+            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                result?.confirm()
                 val msg = message.orEmpty()
                 if (msg.contains("radar failed", ignoreCase = true) ||
                     msg.contains("webgl", ignoreCase = true) ||
                     msg.contains("hardware", ignoreCase = true) ||
-                    msg.contains("graphics", ignoreCase = true)) {
+                    msg.contains("graphics", ignoreCase = true)
+                ) {
                     onFallbackNeeded("Radar Windy không hỗ trợ WebGL trên thiết bị này.")
                 }
-                return true // Chặn không hiển thị Android modal alert dialog!
+                return true
             }
 
-            override fun onJsConfirm(
-                view: WebView?,
-                url: String?,
-                message: String?,
-                result: JsResult?
-            ): Boolean {
+            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
                 result?.confirm()
                 return true
             }
 
-            override fun onJsPrompt(
-                view: WebView?,
-                url: String?,
-                message: String?,
-                defaultValue: String?,
-                result: JsPromptResult?
-            ): Boolean {
+            override fun onJsPrompt(view: WebView?, url: String?, message: String?, defaultValue: String?, result: JsPromptResult?): Boolean {
                 result?.confirm()
                 return true
             }
@@ -932,9 +1113,10 @@ private fun configureRadarWebView(
                 val msg = consoleMessage?.message().orEmpty()
                 if (msg.contains("webgl", ignoreCase = true) &&
                     (msg.contains("failed", ignoreCase = true) ||
-                     msg.contains("context lost", ignoreCase = true) ||
-                     msg.contains("not supported", ignoreCase = true) ||
-                     msg.contains("error", ignoreCase = true))) {
+                        msg.contains("context lost", ignoreCase = true) ||
+                        msg.contains("not supported", ignoreCase = true) ||
+                        msg.contains("error", ignoreCase = true))
+                ) {
                     onFallbackNeeded("WebGL error: $msg")
                 }
                 return true
@@ -954,31 +1136,35 @@ private fun LayerPill(
     modifier: Modifier = Modifier
 ) {
     val activeColor = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) {
-            activeColor.copy(alpha = if (isDark) 0.22f else 0.15f)
-        } else {
-            if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFF1F5F9)
-        },
-        border = BorderStroke(
-            if (isSelected) 1.dp else 0.5.dp,
-            if (isSelected) activeColor.copy(alpha = 0.45f) else (if (isDark) Color.White.copy(alpha = 0.08f) else Color(0x150F172A))
-        ),
-        modifier = modifier.clickable { onClick() }
+    val bgColor = if (isSelected) {
+        activeColor.copy(alpha = if (isDark) 0.22f else 0.15f)
+    } else {
+        if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFF1F5F9)
+    }
+    val borderColor = if (isSelected) {
+        activeColor.copy(alpha = 0.45f)
+    } else {
+        if (isDark) Color.White.copy(alpha = 0.08f) else Color(0x150F172A)
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(bgColor)
+            .border(if (isSelected) 1.dp else 0.5.dp, borderColor, RoundedCornerShape(10.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 4.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = title,
             color = if (isSelected) activeColor else (if (isDark) Color.White.copy(alpha = 0.75f) else Color(0xFF334155)),
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 7.dp)
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -1015,16 +1201,7 @@ private fun RadarLegendBar(isDark: Boolean = true) {
                 .fillMaxWidth()
                 .height(3.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            Color(0xFF22C55E),
-                            Color(0xFFEAB308),
-                            Color(0xFFF97316),
-                            Color(0xFFA855F7)
-                        )
-                    )
-                )
+                .background(RadarLegendGradient)
         )
     }
 }

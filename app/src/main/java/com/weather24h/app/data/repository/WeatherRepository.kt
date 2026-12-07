@@ -16,6 +16,7 @@ import com.weather24h.app.data.remote.GoogleWeatherApiService
 import com.weather24h.app.data.remote.WeatherApiComService
 import com.weather24h.app.data.remote.WeatherApiService
 import com.weather24h.app.ui.widget.WeatherWidgetProvider
+import com.weather24h.app.util.SharedClients
 import com.weather24h.app.util.WeatherNotificationHelper
 import kotlinx.coroutines.CancellationException
 
@@ -25,9 +26,9 @@ class WeatherRepository(
     private val stylistService: GeminiStylistService
 ) {
     private val prefs = context.getSharedPreferences("weather24h_prefs", Context.MODE_PRIVATE)
-    private val gson = Gson()
-    private val googleApiService = GoogleWeatherApiService()
-    private val weatherApiComService = WeatherApiComService()
+    private val gson get() = SharedClients.gson
+    private val googleApiService by lazy { GoogleWeatherApiService() }
+    private val weatherApiComService by lazy { WeatherApiComService() }
 
     init {
         // Áp dụng mặc định mới một lần khi nâng cấp; giữ lựa chọn thủ công ở các lần mở sau.
@@ -153,7 +154,6 @@ class WeatherRepository(
             val json = gson.toJson(weather)
             prefs.edit()
                 .putString("cache_city_$key", json)
-                .putString("cache_city_by_name_${weather.location.name.lowercase().trim()}", json)
                 .apply()
         } catch (_: Exception) {}
     }
@@ -180,18 +180,6 @@ class WeatherRepository(
             } catch (_: Exception) {}
         }
 
-        // Kiểm tra Shared Preferences theo tên thành phố
-        val jsonByName = prefs.getString("cache_city_by_name_${location.name.lowercase().trim()}", null)
-        if (!jsonByName.isNullOrEmpty()) {
-            try {
-                val fromPrefs = gson.fromJson(jsonByName, WeatherData::class.java)
-                if (fromPrefs != null) {
-                    memoryWeatherCache[key] = fromPrefs
-                    return fromPrefs
-                }
-            } catch (_: Exception) {}
-        }
-
         val cachedDefault = getCachedWeather(location)
         if (cachedDefault != null) {
             memoryWeatherCache[key] = cachedDefault
@@ -203,9 +191,12 @@ class WeatherRepository(
 
     fun saveCachedWeather(weather: WeatherData) {
         try {
-            saveCachedWeatherForCity(weather)
+            val key = getCityKey(weather.location)
+            memoryWeatherCache[key] = weather
+            // Chỉ serialize JSON 1 lần duy nhất thay vì 3 lần như trước
             val json = gson.toJson(weather)
             prefs.edit()
+                .putString("cache_city_$key", json)
                 .putString("cached_weather_json", json)
                 .putString("last_cached_time", weather.lastUpdated)
                 .putInt("cached_weather_schema", 3)
@@ -229,11 +220,17 @@ class WeatherRepository(
 
     fun clearOfflineCache() {
         memoryWeatherCache.clear()
-        prefs.edit()
+        val editor = prefs.edit()
             .remove("cached_weather_json")
             .remove("last_cached_time")
             .remove("cached_weather_schema")
-            .apply()
+        // Dọn sạch các key cache thành phố cũ để tránh phình to SharedPreferences XML
+        prefs.all.keys.forEach { k ->
+            if (k.startsWith("cache_city_")) {
+                editor.remove(k)
+            }
+        }
+        editor.apply()
     }
 
     // ==========================================

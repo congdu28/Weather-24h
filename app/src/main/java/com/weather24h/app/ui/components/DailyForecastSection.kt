@@ -35,6 +35,14 @@ import com.weather24h.app.ui.theme.LocalIsDarkTheme
 import com.weather24h.app.ui.theme.LocalSubtextColor
 import kotlin.math.roundToInt
 
+private val DailyTempRangeGradient = Brush.horizontalGradient(
+    listOf(
+        Color(0xFF48CAE4),
+        Color(0xFFFFD166),
+        Color(0xFFEF476F)
+    )
+)
+
 @Composable
 fun DailyForecastSection(
     dailyList: List<DailyForecast>,
@@ -123,7 +131,9 @@ fun DailyForecastSection(
                             fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Medium
                         )
                         if (showLunarCalendar) {
-                            val lunar = com.weather24h.app.util.VietnameseLunarCalendar.getLunarDateFromIso(day.dateString)
+                            val lunar = remember(day.dateString) {
+                                com.weather24h.app.util.VietnameseLunarCalendar.getLunarDateFromIso(day.dateString)
+                            }
                             val isFullMoon = lunar.day == 15
                             val isNewMoon = lunar.day == 1
                             val lunarColor = when {
@@ -153,11 +163,9 @@ fun DailyForecastSection(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         val showRainPercent = day.precipitationProbability >= 20 ||
-                            condition.type in listOf(
-                                com.weather24h.app.data.model.WeatherType.DRIZZLE,
-                                com.weather24h.app.data.model.WeatherType.RAIN,
-                                com.weather24h.app.data.model.WeatherType.THUNDERSTORM
-                            )
+                            condition.type == com.weather24h.app.data.model.WeatherType.DRIZZLE ||
+                            condition.type == com.weather24h.app.data.model.WeatherType.RAIN ||
+                            condition.type == com.weather24h.app.data.model.WeatherType.THUNDERSTORM
                         if (showRainPercent && day.precipitationProbability > 0) {
                             Text(
                                 text = day.rainProbabilityText,
@@ -200,15 +208,7 @@ fun DailyForecastSection(
                                 .fillMaxWidth(fraction = widthRatio)
                                 .align(Alignment.CenterStart)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            Color(0xFF48CAE4),
-                                            Color(0xFFFFD166),
-                                            Color(0xFFEF476F)
-                                        )
-                                    )
-                                )
+                                .background(DailyTempRangeGradient)
                         )
                     }
 

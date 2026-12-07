@@ -1,7 +1,9 @@
 package com.weather24h.app.util
 
+import androidx.compose.runtime.Immutable
 import java.time.LocalDate
 import java.util.Calendar
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Loại sự kiện trong lịch
@@ -17,6 +19,7 @@ enum class CalendarEventType {
 /**
  * Một sự kiện (ngày lễ, ngày vía, tiết khí...) rơi vào một ngày cụ thể
  */
+@Immutable
 data class CalendarEvent(
     val name: String,
     val emoji: String,
@@ -33,6 +36,7 @@ data class CalendarEvent(
 /**
  * Dữ liệu ngày Âm lịch Việt Nam chuẩn xác
  */
+@Immutable
 data class LunarDate(
     val day: Int,
     val month: Int,
@@ -80,6 +84,8 @@ data class LunarDate(
 object VietnameseLunarCalendar {
 
     private const val TIME_ZONE = 7.0
+    private const val MAX_CACHE_SIZE = 512
+    private val lunarDateCache = ConcurrentHashMap<Long, LunarDate>(64)
 
     val CAN = listOf("Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
     val CHI = listOf("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
@@ -145,6 +151,9 @@ object VietnameseLunarCalendar {
     }
 
     fun getLunarDate(dd: Int, mm: Int, yy: Int): LunarDate {
+        val cacheKey = yy.toLong() * 10000L + mm * 100L + dd
+        lunarDateCache[cacheKey]?.let { return it }
+
         val lunarRaw = convertSolar2Lunar(dd, mm, yy, TIME_ZONE)
         val lDay = lunarRaw[0]
         val lMonth = lunarRaw[1]
@@ -176,11 +185,11 @@ object VietnameseLunarCalendar {
         // Giờ hoàng đạo
         val auspiciousHours = calculateAuspiciousHours(chiDay)
 
-        // Sự kiện & lễ hội
-        val events = buildEvents(dd, mm, lDay, lMonth, lLeap, monthLength, jd)
+        // Sự kiện & lễ hội (tái sử dụng termIdx vừa tính, tránh tính lại kinh độ Mặt Trời)
+        val events = buildEvents(dd, mm, lDay, lMonth, lLeap, monthLength, jd, termIdx)
         val festival = pickPrimaryFestival(events)
 
-        return LunarDate(
+        val result = LunarDate(
             day = lDay,
             month = lMonth,
             year = lYear,
@@ -203,6 +212,11 @@ object VietnameseLunarCalendar {
             solarMonth = mm,
             solarYear = yy
         )
+        if (lunarDateCache.size >= MAX_CACHE_SIZE) {
+            lunarDateCache.clear()
+        }
+        lunarDateCache[cacheKey] = result
+        return result
     }
 
     /** Chỉ số tiết khí (0 = Xuân Phân) của ngày có số Julius [jd] */
@@ -270,7 +284,8 @@ object VietnameseLunarCalendar {
     private fun buildEvents(
         sDay: Int, sMonth: Int,
         lDay: Int, lMonth: Int, isLeap: Boolean, monthLength: Int,
-        jd: Int
+        jd: Int,
+        termToday: Int
     ): List<CalendarEvent> {
         val list = mutableListOf<CalendarEvent>()
 
@@ -284,7 +299,6 @@ object VietnameseLunarCalendar {
         solarHoliday(sDay, sMonth)?.let { list.add(it) }
 
         // 3. Ngày bắt đầu tiết khí
-        val termToday = getSolarTermIndex(jd)
         val termYesterday = getSolarTermIndex(jd - 1)
         if (termToday != termYesterday) {
             val name = SOLAR_TERMS[termToday]

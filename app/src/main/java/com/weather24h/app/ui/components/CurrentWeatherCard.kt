@@ -45,6 +45,21 @@ import kotlin.math.roundToInt
  * Thiết kế hòa quyện trực tiếp vào nền trời khí quyển sống động (không viền hộp trắng đục cồng kềnh)
  * Phông chữ trắng sắc nét với bóng đổ mềm mại, tương phản hoàn hảo trên mọi hình nền thời tiết.
  */
+private val HeroTextShadow = Shadow(
+    color = Color.Black.copy(alpha = 0.38f),
+    offset = Offset(0f, 2f),
+    blurRadius = 8f
+)
+
+private val TempTextShadow = Shadow(
+    color = Color.Black.copy(alpha = 0.30f),
+    offset = Offset(0f, 3f),
+    blurRadius = 12f
+)
+
+private val HeroTextStyle = TextStyle(shadow = HeroTextShadow)
+private val TempTextStyle = TextStyle(shadow = TempTextShadow)
+
 @Composable
 fun CurrentWeatherCard(
     weather: WeatherData,
@@ -56,18 +71,8 @@ fun CurrentWeatherCard(
     modifier: Modifier = Modifier
 ) {
     val condition = weather.current.condition
-
-    val heroTextShadow = Shadow(
-        color = Color.Black.copy(alpha = 0.38f),
-        offset = Offset(0f, 2f),
-        blurRadius = 8f
-    )
-
-    val tempShadow = Shadow(
-        color = Color.Black.copy(alpha = 0.30f),
-        offset = Offset(0f, 3f),
-        blurRadius = 12f
-    )
+    val heroTextStyle = HeroTextStyle
+    val tempTextStyle = TempTextStyle
 
     Box(
         modifier = modifier
@@ -104,7 +109,7 @@ fun CurrentWeatherCard(
                         color = Color.White,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.SemiBold,
-                        style = TextStyle(shadow = heroTextShadow),
+                        style = heroTextStyle,
                         maxLines = 1
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -147,7 +152,7 @@ fun CurrentWeatherCard(
                     text = subText,
                     color = Color.White.copy(alpha = 0.82f),
                     fontSize = 13.sp,
-                    style = TextStyle(shadow = heroTextShadow),
+                    style = heroTextStyle,
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp)
@@ -166,7 +171,7 @@ fun CurrentWeatherCard(
                         color = Color(0xFFFFD166),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        style = TextStyle(shadow = heroTextShadow),
+                        style = heroTextStyle,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                     )
                 }
@@ -185,7 +190,7 @@ fun CurrentWeatherCard(
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        style = TextStyle(shadow = heroTextShadow),
+                        style = heroTextStyle,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                     )
                 }
@@ -216,7 +221,7 @@ fun CurrentWeatherCard(
                                 color = Color.White,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                style = TextStyle(shadow = heroTextShadow),
+                                style = heroTextStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -226,7 +231,7 @@ fun CurrentWeatherCard(
                                 color = Color(0xFFFFD166),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                style = TextStyle(shadow = heroTextShadow),
+                                style = heroTextStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -251,7 +256,7 @@ fun CurrentWeatherCard(
                 fontSize = 86.sp,
                 fontWeight = FontWeight.Light,
                 letterSpacing = (-2.5).sp,
-                style = TextStyle(shadow = tempShadow),
+                style = tempTextStyle,
                 textAlign = TextAlign.Center
             )
 
@@ -266,7 +271,7 @@ fun CurrentWeatherCard(
                     color = Color.White,
                     fontSize = 16.5.sp,
                     fontWeight = FontWeight.Medium,
-                    style = TextStyle(shadow = heroTextShadow),
+                    style = heroTextStyle,
                     textAlign = TextAlign.Center
                 )
             }
@@ -279,7 +284,7 @@ fun CurrentWeatherCard(
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Normal,
-                style = TextStyle(shadow = heroTextShadow),
+                style = heroTextStyle,
                 textAlign = TextAlign.Center
             )
 
@@ -302,7 +307,7 @@ fun CurrentWeatherCard(
                             color = Color.White,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
-                            style = TextStyle(shadow = heroTextShadow)
+                            style = heroTextStyle
                         )
                     }
                 }
@@ -315,7 +320,7 @@ fun CurrentWeatherCard(
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Normal,
-                style = TextStyle(shadow = heroTextShadow),
+                style = heroTextStyle,
                 textAlign = TextAlign.Center
             )
         }

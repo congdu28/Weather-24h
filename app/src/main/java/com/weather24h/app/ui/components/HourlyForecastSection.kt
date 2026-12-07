@@ -51,10 +51,13 @@ fun HourlyForecastSection(
     // Trạng thái giờ được chọn để xem chi tiết
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
 
-    // Thống kê cực trị trong 24 giờ
-    val minTemp = temps.minOrNull()?.roundToInt() ?: 20
-    val maxTemp = temps.maxOrNull()?.roundToInt() ?: 30
-    val maxRainHour = hourlyList.maxByOrNull { it.precipitationProbability }
+    // Thống kê cực trị trong 24 giờ (cache theo hourlyList)
+    val (minTemp, maxTemp, maxRainHour) = remember(hourlyList) {
+        val minT = hourlyList.minOfOrNull { it.temperature }?.roundToInt() ?: 20
+        val maxT = hourlyList.maxOfOrNull { it.temperature }?.roundToInt() ?: 30
+        val maxR = hourlyList.maxByOrNull { it.precipitationProbability }
+        Triple(minT, maxT, maxR)
+    }
     val maxRainProb = maxRainHour?.precipitationProbability ?: 0
 
     Box(
@@ -471,7 +474,9 @@ fun HourlyForecastSection(
                                         color = subtextColor,
                                         fontSize = 10.5.sp
                                     )
-                                    if (selectedItem.precipitationProbability in 40..70 && selectedItem.condition.type in listOf(WeatherType.CLEAR, WeatherType.PARTLY_CLOUDY)) {
+                                    if (selectedItem.precipitationProbability in 40..70 &&
+                                        (selectedItem.condition.type == WeatherType.CLEAR || selectedItem.condition.type == WeatherType.PARTLY_CLOUDY)
+                                    ) {
                                         Text(
                                             text = "⚠️ Có thể mưa rào bất chợt",
                                             color = Color(0xFFF59E0B),
@@ -548,22 +553,20 @@ fun HourlyForecastSection(
                                     val hasMeasurableRain = (item.precipitationMm ?: 0.0) >= 0.1
                                     val hasNotableProb = item.precipitationProbability >= 20
                                     if (hasMeasurableRain || hasNotableProb) {
-                                        Surface(
-                                            shape = RoundedCornerShape(4.dp),
-                                            color = (if (isDark) Color(0xFF0284C7) else Color(0xFF38BDF8)).copy(alpha = 0.16f),
-                                            modifier = Modifier.height(16.dp)
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .height(16.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background((if (isDark) Color(0xFF0284C7) else Color(0xFF38BDF8)).copy(alpha = 0.16f))
+                                                .padding(horizontal = 4.dp)
                                         ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.padding(horizontal = 4.dp)
-                                            ) {
-                                                Text(
-                                                    text = "☔ ${item.precipitationProbability}%",
-                                                    color = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
+                                            Text(
+                                                text = "☔ ${item.precipitationProbability}%",
+                                                color = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         }
                                     } else {
                                         Text(
@@ -586,22 +589,20 @@ fun HourlyForecastSection(
                                 }
                                 ChartDisplayMode.HUMIDITY -> {
                                     // Độ ẩm phía trên (Màu xanh ngọc Teal)
-                                    Surface(
-                                        shape = RoundedCornerShape(4.dp),
-                                        color = Color(0xFF0D9488).copy(alpha = 0.16f),
-                                        modifier = Modifier.height(16.dp)
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .height(16.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(Color(0xFF0D9488).copy(alpha = 0.16f))
+                                            .padding(horizontal = 4.dp)
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(horizontal = 4.dp)
-                                        ) {
-                                            Text(
-                                                text = "💧 ${item.humidity}%",
-                                                color = if (isDark) Color(0xFF2DD4BF) else Color(0xFF0D9488),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
+                                        Text(
+                                            text = "💧 ${item.humidity}%",
+                                            color = if (isDark) Color(0xFF2DD4BF) else Color(0xFF0D9488),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                 }
                             }
@@ -713,5 +714,3 @@ fun HourlyForecastSection(
         }
     }
 }
-
-fun getWeatherIcon(type: WeatherType): ImageVector = WeatherCondition.getWeatherIcon(type, true)

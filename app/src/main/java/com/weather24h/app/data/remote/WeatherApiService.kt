@@ -16,13 +16,11 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
-class WeatherApiService {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .build()
+import com.weather24h.app.util.SharedClients
 
-    private val gson = Gson()
+class WeatherApiService {
+    private val client by lazy { SharedClients.httpClient(connectTimeoutSec = 10, readTimeoutSec = 10) }
+    private val gson get() = SharedClients.gson
 
     suspend fun getFullWeather(
         location: CityLocation,

@@ -1,17 +1,19 @@
-### 🌟 Những thay đổi nổi bật trong bản cập nhật v1.0.63
+### ⚡ Những cải tiến hiệu năng nổi bật trong bản cập nhật v1.0.64
 
-#### 🎯 1. Chuẩn hóa quan trắc thời tiết & Loại bỏ triệt để báo mưa ảo
-* **Khắc phục lỗi báo mưa sai lệch**: Giải quyết triệt để tình trạng ngoài trời đang nắng ráo, chỉ số tia cực tím UV cao và mây mỏng nhưng ứng dụng vẫn báo *"Mưa phùn"* hoặc *"Mưa rào"* do sai số ô lưới diện rộng (13km - 25km) của mô hình số trị toàn cầu.
-* **Thuật toán quang học mặt đất (Physical Ground-truth)**: Tự động đối chiếu cường độ tia cực tím (UV ≥ 2.0) và tỷ lệ mây phủ (`cloud_cover`). Khi phát hiện ánh nắng mặt trời trực tiếp với lượng mưa vi lượng (≤ 0.25mm), ứng dụng sẽ tự động chuẩn hóa về: **Trời quang đãng, nắng đẹp** hoặc **Nắng xen mây**, đồng bộ hiển thị icon mặt trời rực rỡ.
-* **Đối chiếu Radar thời gian thực (RainViewer)**: Thu hẹp bán kính kiểm tra cấp Phường/Xã (~1.5km) với ảnh radar thô không nhòe (`0_0.png`) và bộ lọc sắc độ màu thực (Chroma filter), loại bỏ các vệt quét giả của trạm đài.
+#### 🚀 1. Khắc phục triệt để giật lag khi cuộn (đặc biệt trên máy cấu hình thấp)
+* **Radar Click-to-Load Facade**: Thay thế WebView WebGL chạy ngầm trực tiếp trong danh sách cuộn bằng thẻ đại diện Radar siêu nhẹ, loại bỏ hoàn toàn hiện tượng khựng khung hình (150–400ms) và rò rỉ bộ nhớ WebView khi cuộn qua khu vực Radar. Người dùng vẫn có thể mở Radar tương tác toàn màn hình hoặc xem nhanh trực tiếp chỉ với 1 chạm, kèm cơ chế tự động giải phóng RAM khi đóng.
+* **Động cơ khí quyển Zero-GC & Tạm dừng thông minh khi cuộn**: Tối ưu lại toàn bộ `WeatherAtmosphereEffect` và `AmbientGlowOverlay`:
+  * Tự động đóng băng nền động ngay khi đang vuốt cuộn để dành trọn 100% GPU cho thao tác cuộn, và nối tiếp mượt mà ngay khi dừng tay; đồng thời tự tạm dừng khi ẩn ứng dụng.
+  * Tiền kết xuất mây thể tích vào texture bitmap nhỏ (vẽ bằng GPU textured quad thay vì 33 RadialGradient/khung hình), tái sử dụng Path/Brush bằng `drawWithCache`, giảm mạnh overdraw và cấp phát bộ nhớ rác (GC).
+  * Tự động nhận diện thiết bị RAM thấp (≤ 4GB / Android Go / ≤ 4 nhân CPU) ở chế độ Cân bằng để giữ tốc độ cuộn mượt mà và máy mát hơn.
 
-#### 🇯🇵 2. Bổ sung & Tối ưu mô hình khí tượng JMA (Nhật Bản)
-* Bổ sung mô hình dự báo **JMA (Japan Meteorological Agency)** chuyên biệt cho khí hậu nhiệt đới gió mùa Đông Nam Á, dự báo cực kỳ chính xác lượng mưa thực địa tại các tỉnh thành Việt Nam.
+#### 🧩 2. Tối ưu Jetpack Compose & Loại bỏ Recomposition thừa
+* **Cách ly cây trạng thái (`WeatherScreen`)**: Tách riêng lớp nền khí quyển, thanh tiêu đề, Pull-to-Refresh và hơn 20 luồng cài đặt trong các hộp thoại (chỉ collect khi mở dialog), dùng `collectAsStateWithLifecycle()`.
+* **Đánh dấu `@Immutable` & Cache dữ liệu thông minh**:
+  * Chuẩn hóa ổn định Compose (`@Immutable`) cho toàn bộ model thời tiết và âm lịch giúp bỏ qua (skip) recompose các thẻ không đổi.
+  * Tối ưu `DailyForecast.condition` từ 7 vòng lặp xuống 1 vòng lặp duy nhất kèm bộ đệm an toàn Gson, và bổ sung bộ đệm O(1) cho tính toán Âm lịch & Lịch Vạn Niên (`VietnameseLunarCalendar`, `LunarAlmanac`).
+* **Tối ưu từng thẻ giao diện**: Loại bỏ các `IntrinsicSize` gây double-measure ở lưới chỉ số & đời sống, cache toàn bộ đường cong Bezier biểu đồ 24h bằng `drawWithCache`, tối ưu skeleton loading không gây recompose 60fps.
 
-#### 🇻🇳 3. Khẳng định chủ quyền Biển Đảo Việt Nam
-* Tích hợp đầy đủ dữ liệu thời tiết và định danh cho **Quần đảo Hoàng Sa (TP. Đà Nẵng)** và **Quần đảo Trường Sa (Tỉnh Khánh Hòa)**.
-* Chuẩn hóa danh mục địa danh tiếng Việt theo cấp Xã/Phường, Quận/Huyện, Tỉnh/Thành phố.
-
-#### ⚡ 4. Đồng bộ nền tảng & Tối ưu hiệu năng
-* Đồng bộ dữ liệu và thuật toán chuẩn hóa với nền tảng Web [weather-24h.vercel.app](https://weather-24h.vercel.app).
-* Tối ưu hiển thị dải dự báo 24 giờ và dải dự báo 7 ngày, giúp ứng dụng hoạt động mượt mà, phản hồi tức thì và tiết kiệm pin.
+#### 🧹 3. Tinh gọn tài nguyên & Dọn dẹp mã thừa
+* Dùng chung duy nhất 1 ConnectionPool/Dispatcher `OkHttpClient` và 1 thực thể `Gson` (`SharedClients`) cho toàn app và 5 Widget.
+* Loại bỏ việc đọc/giải mã JSON cache lặp 3 lần trên luồng chính khi mở app, chống phình to SharedPreferences và dọn dẹp các hàm/thư viện thừa (`fragment-ktx`).

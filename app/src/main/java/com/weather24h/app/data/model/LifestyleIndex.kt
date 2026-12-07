@@ -1,5 +1,8 @@
 package com.weather24h.app.data.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class LifestyleItem(
     val id: String,
     val iconEmoji: String,

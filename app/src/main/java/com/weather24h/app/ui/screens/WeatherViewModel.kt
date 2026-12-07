@@ -97,8 +97,11 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     private var downloadJob: Job? = null
 
+    // Chỉ giải mã cache JSON 1 lần duy nhất khi khởi động thay vì 3 lần trên Main Thread
+    private val initialCachedWeather: WeatherData? = repository.getCachedWeather()
+
     private val _uiState = MutableStateFlow<WeatherUiState>(
-        repository.getCachedWeather()?.let {
+        initialCachedWeather?.let {
             WeatherUiState.Success(
                 weather = it,
                 outfit = null,
@@ -109,7 +112,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
     // Trạng thái đang làm mới mượt mà (Pull-to-refresh, khởi động ngầm & Nút cập nhật)
-    private val _isRefreshing = MutableStateFlow(repository.getCachedWeather() != null)
+    private val _isRefreshing = MutableStateFlow(initialCachedWeather != null)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private val _searchResults = MutableStateFlow<List<CityLocation>>(emptyList())
@@ -179,10 +182,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         if (enabled) {
             WeatherNotificationHelper.checkAndSendLunarFestivalNotification(getApplication())
         }
-    }
-
-    fun sendTestLunarFestivalNotification() {
-        WeatherNotificationHelper.sendTestLunarFestivalNotification(getApplication())
     }
 
     // Cài đặt độ tối nền (0.0f đến 0.8f) & Ambient Glow
@@ -319,7 +318,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun getEffectiveWeatherApiKey(): String = repository.getEffectiveWeatherApiKey()
     fun hasWeatherApiKey(): Boolean = repository.hasWeatherApiKey()
     fun isUsingCustomWeatherApiKey(): Boolean = repository.isUsingCustomWeatherApiKey()
 
@@ -351,7 +349,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun getEffectiveGoogleWeatherKey(): String = repository.getEffectiveGoogleWeatherKey()
     fun hasGoogleWeatherKey(): Boolean = repository.hasGoogleWeatherKey()
     fun isUsingCustomGoogleWeatherKey(): Boolean = repository.isUsingCustomGoogleWeatherKey()
 
@@ -381,9 +378,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         PeriodicWeatherWorker.schedule(application, _periodicNotifHours.value)
 
         // Tải trang phục cho thời tiết đã lưu từ phiên trước (nếu có)
-        val cached = repository.getCachedWeather()
-        if (cached != null) {
-            loadOutfitForWeather(cached)
+        if (initialCachedWeather != null) {
+            loadOutfitForWeather(initialCachedWeather)
         }
 
         // Khi ưu tiên GPS, MainActivity sẽ tải đúng vị trí sau khi quyền được xử lý.
@@ -599,14 +595,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         refreshFavoriteSummaries()
     }
 
-    fun removeFavoriteCity(city: CityLocation) {
-        repository.removeFavoriteCity(city)
-        _favoriteCities.value = repository.getFavoriteCities()
-        _favoriteSummaries.value = repository.getFavoriteSummaries()
-    }
-
-    fun getCurrentSelectedCity(): CityLocation = currentCity
-
     fun refreshFavoriteSummaries() {
         val favs = repository.getFavoriteCities()
         if (favs.isEmpty()) return
@@ -642,10 +630,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 _favoriteSummaries.value = currentMap
             }
         }
-    }
-
-    fun isFavoriteCity(city: CityLocation): Boolean {
-        return repository.isFavoriteCity(city)
     }
 
     fun setDefaultCity(city: CityLocation) {

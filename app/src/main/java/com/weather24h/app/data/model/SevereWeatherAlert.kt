@@ -1,11 +1,14 @@
 package com.weather24h.app.data.model
 
+import androidx.compose.runtime.Immutable
+
 enum class AlertSeverity {
     INFO,
     WARNING,
     DANGER
 }
 
+@Immutable
 data class SevereWeatherAlert(
     val id: String,
     val title: String,

@@ -1,8 +1,10 @@
 package com.weather24h.app.data.model
 
 import androidx.annotation.Keep
+import androidx.compose.runtime.Immutable
 import com.google.gson.annotations.SerializedName
 
+@Immutable
 @Keep
 data class CityLocation(
     @SerializedName("name") val name: String,

@@ -2,6 +2,7 @@ package com.weather24h.app.data.model
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -16,6 +17,7 @@ enum class WeatherType {
     THUNDERSTORM
 }
 
+@Immutable
 data class WeatherCondition(
     val descriptionVi: String,
     val type: WeatherType

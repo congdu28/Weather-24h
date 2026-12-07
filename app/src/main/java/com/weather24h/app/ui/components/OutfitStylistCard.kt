@@ -13,9 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,6 +23,14 @@ import androidx.compose.ui.unit.sp
 import com.weather24h.app.data.model.OutfitRecommendation
 import com.weather24h.app.ui.theme.LocalCardOpacity
 import com.weather24h.app.ui.theme.LocalIsDarkTheme
+
+private val AiBadgeGradient = Brush.horizontalGradient(
+    listOf(Color(0xFF8B5CF6), Color(0xFFEC4899))
+)
+
+private val AiSkeletonBadgeGradient = Brush.horizontalGradient(
+    listOf(Color(0xFF8B5CF6).copy(alpha = 0.8f), Color(0xFFEC4899).copy(alpha = 0.8f))
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,11 +97,7 @@ fun OutfitStylistCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF8B5CF6), Color(0xFFEC4899))
-                            )
-                        )
+                        .background(AiBadgeGradient)
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Icon(
@@ -357,46 +361,26 @@ fun OutfitItemRow(
 }
 
 /**
- * Skeleton Card hiển thị shimmer khi đang phân tích gợi ý AI, giữ vững layout
+ * Skeleton Card dùng nhịp alpha bằng graphicsLayer (ZERO recomposition mỗi frame) khi đang phân tích AI.
  */
 @Composable
 fun OutfitStylistSkeletonCard(
     onConfigureApiKey: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "SkeletonShimmer")
-    val shimmerTranslate by transition.animateFloat(
-        initialValue = -300f,
-        targetValue = 900f,
+    val transition = rememberInfiniteTransition(label = "SkeletonPulse")
+    val pulseAlpha = transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.85f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1300, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
+            animation = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
         ),
-        label = "Shimmer"
+        label = "PulseAlpha"
     )
 
     val isDark = LocalIsDarkTheme.current
-    val shimmerBrush = if (isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.05f),
-                Color.White.copy(alpha = 0.16f),
-                Color.White.copy(alpha = 0.05f)
-            ),
-            start = Offset(shimmerTranslate, 0f),
-            end = Offset(shimmerTranslate + 250f, 250f)
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color(0xFFE9D5FF).copy(alpha = 0.35f),
-                Color(0xFFDDD6FE).copy(alpha = 0.70f),
-                Color(0xFFE9D5FF).copy(alpha = 0.35f)
-            ),
-            start = Offset(shimmerTranslate, 0f),
-            end = Offset(shimmerTranslate + 250f, 250f)
-        )
-    }
+    val placeholderColor = if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFFDDD6FE).copy(alpha = 0.72f)
 
     val cardOpacity = LocalCardOpacity.current
     val skeletonBg = if (isDark) {
@@ -416,6 +400,7 @@ fun OutfitStylistSkeletonCard(
     }
     val skeletonBorder = if (isDark) Color(0xFFA855F7).copy(alpha = 0.15f) else Color(0xFFD8B4FE).copy(alpha = 0.35f)
     val clothesBoxPlaceholderBg = if (isDark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.65f)
+    val pulseModifier = Modifier.graphicsLayer { alpha = pulseAlpha.value }
 
     Box(
         modifier = modifier
@@ -436,11 +421,7 @@ fun OutfitStylistSkeletonCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF8B5CF6).copy(alpha = 0.8f), Color(0xFFEC4899).copy(alpha = 0.8f))
-                            )
-                        )
+                        .background(AiSkeletonBadgeGradient)
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     CircularProgressIndicator(
@@ -473,64 +454,65 @@ fun OutfitStylistSkeletonCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Shimmer placeholders for text
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(20.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(shimmerBrush)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(shimmerBrush)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(shimmerBrush)
-            )
+            // Pulse placeholders (đọc alpha trong draw phase -> ZERO recomposition)
+            Column(modifier = pulseModifier) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.55f)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(placeholderColor)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(placeholderColor)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.75f)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(placeholderColor)
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // Placeholder clothes box
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(clothesBoxPlaceholderBg)
-                    .padding(14.dp)
-            ) {
-                Box(
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(16.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(shimmerBrush)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.7f)
-                        .height(16.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(shimmerBrush)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.6f)
-                        .height(16.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(shimmerBrush)
-                )
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(clothesBoxPlaceholderBg)
+                        .padding(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.8f)
+                            .height(16.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(placeholderColor)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.7f)
+                            .height(16.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(placeholderColor)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.6f)
+                            .height(16.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(placeholderColor)
+                    )
+                }
             }
         }
     }

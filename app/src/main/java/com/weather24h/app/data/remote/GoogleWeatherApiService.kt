@@ -20,13 +20,11 @@ import java.util.concurrent.TimeUnit
  * Cung cấp dữ liệu từ mô hình AI dự báo thời tiết tiên tiến nhất: WeatherNext (Google DeepMind)
  * Dữ liệu đồng nhất 100% với Google Search và Google Pixel Weather.
  */
-class GoogleWeatherApiService {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
-        .build()
+import com.weather24h.app.util.SharedClients
 
-    private val gson = Gson()
+class GoogleWeatherApiService {
+    private val client by lazy { SharedClients.httpClient(connectTimeoutSec = 12, readTimeoutSec = 12) }
+    private val gson get() = SharedClients.gson
 
     suspend fun getFullWeather(location: CityLocation, apiKey: String): WeatherData = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {

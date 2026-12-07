@@ -58,11 +58,11 @@ val encodedUpdateAcceptHeader = encodeSecretForBuildConfig(
 
 val appVersionName: String = (project.findProperty("versionName") as? String)
     ?: System.getenv("APP_VERSION_NAME")
-    ?: "1.0.63"
+    ?: "1.0.64"
 
 val appVersionCode: Int = (project.findProperty("versionCode") as? String)?.toIntOrNull()
     ?: (System.getenv("APP_VERSION_CODE")?.toIntOrNull())
-    ?: 163
+    ?: 164
 
 android {
     namespace = "com.weather24h.app"
@@ -172,9 +172,8 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
-    // AndroidX & Activity / Fragment Compose
+    // AndroidX & Activity Compose
     implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.fragment:fragment-ktx:1.6.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
 

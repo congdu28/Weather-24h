@@ -17,13 +17,11 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /** Dữ liệu hiện tại và ba ngày dự báo từ WeatherAPI.com. */
-class WeatherApiComService {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
-        .build()
+import com.weather24h.app.util.SharedClients
 
-    private val gson = Gson()
+class WeatherApiComService {
+    private val client by lazy { SharedClients.httpClient(connectTimeoutSec = 12, readTimeoutSec = 12) }
+    private val gson get() = SharedClients.gson
 
     suspend fun getFullWeather(
         location: CityLocation,

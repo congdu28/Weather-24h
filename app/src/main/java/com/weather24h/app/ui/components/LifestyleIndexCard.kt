@@ -2,6 +2,7 @@ package com.weather24h.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -88,18 +89,18 @@ fun LifestyleIndexCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Grid 2 cột x 3 dòng
-            val chunked = items.chunked(2)
+            // Grid 2 cột x 3 dòng (bỏ IntrinsicSize.Min để tránh double-measure khi cuộn)
+            val chunked = remember(items) { items.chunked(2) }
             chunked.forEachIndexed { index, rowItems ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     rowItems.forEach { item ->
                         LifestyleGridTile(
                             item = item,
                             onClick = { selectedItem = item },
-                            modifier = Modifier.weight(1f).fillMaxHeight()
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     if (rowItems.size == 1) {
@@ -217,16 +218,19 @@ private fun LifestyleGridTile(
 ) {
     val isDark = LocalIsDarkTheme.current
     val badgeColor = lifestyleBadgeColor(item.badgeColor, isDark)
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = (if (isDark) Color.White else Color(0xFF0F172A))
-            .copy(alpha = 0.05f * LocalCardOpacity.current),
-        border = BorderStroke(0.5.dp, LocalCardBorder.current),
+    Box(
         modifier = modifier
+            .heightIn(min = 110.dp)
             .clip(RoundedCornerShape(14.dp))
+            .background(
+                (if (isDark) Color.White else Color(0xFF0F172A))
+                    .copy(alpha = 0.05f * LocalCardOpacity.current)
+            )
+            .border(0.5.dp, LocalCardBorder.current, RoundedCornerShape(14.dp))
             .clickable { onClick() }
+            .padding(10.dp)
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column {
             // Icon + Status Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -235,17 +239,20 @@ private fun LifestyleGridTile(
             ) {
                 Text(text = item.iconEmoji, fontSize = 20.sp)
 
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = badgeColor.copy(alpha = 0.12f),
-                    modifier = Modifier.weight(1f).padding(start = 6.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(badgeColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = item.status,
                         color = badgeColor,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        maxLines = 1
                     )
                 }
             }
@@ -269,6 +276,7 @@ private fun LifestyleGridTile(
                 color = LocalSubtextColor.current,
                 fontSize = 10.5.sp,
                 lineHeight = 14.sp,
+                minLines = 2,
                 maxLines = 3
             )
         }

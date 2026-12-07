@@ -15,14 +15,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
 import com.weather24h.app.util.SecurityVault
+import com.weather24h.app.util.SharedClients
 
 class GeminiStylistService(private val context: Context) {
     private val prefs = context.getSharedPreferences("weather24h_prefs", Context.MODE_PRIVATE)
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
-    private val gson = Gson()
+    private val client by lazy { SharedClients.httpClient(connectTimeoutSec = 15, readTimeoutSec = 20) }
+    private val gson get() = SharedClients.gson
 
     fun saveApiKey(apiKey: String) {
         val trimmed = apiKey.trim()

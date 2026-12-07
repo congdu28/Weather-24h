@@ -1,6 +1,8 @@
 package com.weather24h.app.util
 
+import androidx.compose.runtime.Immutable
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * ==========================================================================================
@@ -113,6 +115,7 @@ data class HourInfo(
         if (chiIndex == 0) hour == 23 || hour == 0 else hour == startHour || hour == startHour + 1
 }
 
+@Immutable
 data class DayAlmanac(
     val date: LocalDate,
     val lunar: LunarDate,
@@ -234,6 +237,8 @@ object LunarAlmanac {
 
     private val CAN = VietnameseLunarCalendar.CAN
     private val CHI = VietnameseLunarCalendar.CHI
+    private const val MAX_ALMANAC_CACHE_SIZE = 512
+    private val almanacCache = ConcurrentHashMap<LocalDate, DayAlmanac>(64)
 
     val ZODIAC_ANIMALS = listOf("Chuột", "Trâu", "Hổ", "Mèo", "Rồng", "Rắn", "Ngựa", "Dê", "Khỉ", "Gà", "Chó", "Lợn")
 
@@ -553,7 +558,15 @@ object LunarAlmanac {
     // ------------------------------------------------------------------
     // TÍNH TOÁN TỔNG HỢP CHO MỘT NGÀY
     // ------------------------------------------------------------------
-    fun getDayAlmanac(date: LocalDate): DayAlmanac = getDayAlmanac(date, VietnameseLunarCalendar.getLunarDate(date))
+    fun getDayAlmanac(date: LocalDate): DayAlmanac {
+        almanacCache[date]?.let { return it }
+        val computed = getDayAlmanac(date, VietnameseLunarCalendar.getLunarDate(date))
+        if (almanacCache.size >= MAX_ALMANAC_CACHE_SIZE) {
+            almanacCache.clear()
+        }
+        almanacCache[date] = computed
+        return computed
+    }
 
     fun getDayAlmanac(date: LocalDate, lunar: LunarDate): DayAlmanac {
         val jd = if (lunar.julianDay > 0) lunar.julianDay else VietnameseLunarCalendar.jdFromLocalDate(date)

@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,25 +33,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
-import com.weather24h.app.R
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.weather24h.app.R
+import com.weather24h.app.data.model.CityLocation
 import com.weather24h.app.data.model.SevereWeatherDetector
-import com.weather24h.app.data.model.WeatherCondition
 import com.weather24h.app.data.model.WeatherType
 import com.weather24h.app.ui.components.*
 import com.weather24h.app.ui.theme.AtmospherePerformanceMode
-import com.weather24h.app.ui.theme.getSkyGradient
+import com.weather24h.app.ui.theme.LocalIsDarkTheme
 import com.weather24h.app.ui.theme.rememberAnimatedSkyGradient
+import com.weather24h.app.util.DevicePerformanceHelper
 
 @Composable
 fun WeatherScreen(
@@ -58,76 +62,28 @@ fun WeatherScreen(
     onRequestGps: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsState()
-    val updateState by viewModel.updateUiState.collectAsState()
-    val newUpdateInfo by viewModel.newUpdateAvailableInfo.collectAsState()
-    val isRefreshing by viewModel.isRefreshing.collectAsState()
-    val searchResults by viewModel.searchResults.collectAsState()
-    val isSearching by viewModel.isSearching.collectAsState()
-    val autoRefreshMinutes by viewModel.autoRefreshMinutes.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val favoriteCities by viewModel.favoriteCities.collectAsStateWithLifecycle()
+    val favoriteSummaries by viewModel.favoriteSummaries.collectAsStateWithLifecycle()
+    val isLunarCalendarEnabled by viewModel.isLunarCalendarEnabled.collectAsStateWithLifecycle()
+    val openLunarAlmanacEvent by viewModel.openLunarAlmanacEvent.collectAsStateWithLifecycle()
 
-    val favoriteCities by viewModel.favoriteCities.collectAsState()
-    val favoriteSummaries by viewModel.favoriteSummaries.collectAsState()
-    val defaultCity by viewModel.defaultCity.collectAsState()
-    val isStartWithGps by viewModel.isStartWithGps.collectAsState()
-    val isMorningNotif by viewModel.isMorningNotif.collectAsState()
-    val isSevereAlerts by viewModel.isSevereAlerts.collectAsState()
-    val periodicNotifHours by viewModel.periodicNotifHours.collectAsState()
-    val bgDimmingLevel by viewModel.bgDimmingLevel.collectAsState()
-    val cardOpacity by viewModel.cardOpacity.collectAsState()
-    val isLunarCalendarEnabled by viewModel.isLunarCalendarEnabled.collectAsState()
-    val isLunarFestivalNotifEnabled by viewModel.isLunarFestivalNotifEnabled.collectAsState()
-    val ambientGlowStyle by viewModel.ambientGlowStyle.collectAsState()
-    val ambientGlowIntensity by viewModel.ambientGlowIntensity.collectAsState()
-    val widgetThemeMode by viewModel.widgetThemeMode.collectAsState()
-    val widgetOpacity by viewModel.widgetOpacity.collectAsState()
-    val widgetStyle by viewModel.widgetStyle.collectAsState()
-    val isWidgetAutoRefresh by viewModel.isWidgetAutoRefresh.collectAsState()
-    val forecastModel by viewModel.forecastModel.collectAsState()
-    val weatherProvider by viewModel.weatherProvider.collectAsState()
-    val customWeatherApiKey by viewModel.customWeatherApiKey.collectAsState()
-    val customGoogleWeatherKey by viewModel.customGoogleWeatherKey.collectAsState()
-
-    val atmospherePerformanceMode by viewModel.atmospherePerformanceMode.collectAsState()
-
-    // Quản lý trạng thái cuộn danh sách để tối ưu hiệu năng render hạt (60/120 FPS không giật lag)
     val listState = rememberLazyListState()
-    val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
-
-    // Tự động nhận diện chế độ Tiết kiệm pin của hệ điều hành Android
-    val powerManager = remember(context) { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
-    var isPowerSaveMode by remember { mutableStateOf(powerManager?.isPowerSaveMode == true) }
-
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context?, intent: Intent?) {
-                isPowerSaveMode = powerManager?.isPowerSaveMode == true
-            }
-        }
-        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        context.registerReceiver(receiver, filter)
-        onDispose {
-            try {
-                context.unregisterReceiver(receiver)
-            } catch (_: Exception) {}
-        }
-    }
+    val isDarkTheme = LocalIsDarkTheme.current
 
     var showSearchDialog by remember { mutableStateOf(false) }
-
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showHeroLunarDialog by remember { mutableStateOf(false) }
-    val openLunarAlmanacEvent by viewModel.openLunarAlmanacEvent.collectAsState()
+
     LaunchedEffect(openLunarAlmanacEvent) {
         if (openLunarAlmanacEvent) {
             showHeroLunarDialog = true
             viewModel.consumeOpenLunarAlmanacEvent()
         }
     }
-    var lastBackPressTime by remember { mutableStateOf(0L) }
 
-    // Xử lý chuẩn hóa nút trở về (Back): Nếu đang ở màn hình chính, nhấn 2 lần để thoát
-    BackHandler(enabled = !showSearchDialog && !showSettingsDialog) {
+    var lastBackPressTime by remember { mutableLongStateOf(0L) }
+    BackHandler(enabled = !showSearchDialog && !showSettingsDialog && !showHeroLunarDialog) {
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastBackPressTime < 2000L) {
             (context as? Activity)?.finish()
@@ -145,43 +101,24 @@ fun WeatherScreen(
         is WeatherUiState.Success -> state.weather.current.isDay
         else -> true
     }
-    val themeMode by viewModel.themeMode.collectAsState()
-    val isDarkTheme = com.weather24h.app.ui.theme.LocalIsDarkTheme.current
 
-    val animatedSkyGradient = rememberAnimatedSkyGradient(weatherType, isDay, isDarkTheme)
+    val onOpenSearch = remember { { showSearchDialog = true } }
+    val onOpenSettings = remember { { showSettingsDialog = true } }
+    val onOpenLunar = remember { { showHeroLunarDialog = true } }
+    val onSelectCity = remember(viewModel) { { city: CityLocation -> viewModel.loadWeather(city) } }
+    val onToggleFavorite = remember(viewModel) { { city: CityLocation -> viewModel.toggleFavoriteCity(city) } }
+    val onRefreshOutfit = remember(viewModel) { { viewModel.refreshOutfit() } }
+    val onSelectGps = remember(onRequestGps) { { onRequestGps(false) } }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(animatedSkyGradient)
-    ) {
-        // Living dynamic ambient light & glow overlay
-        AmbientGlowOverlay(
-            style = ambientGlowStyle,
-            intensity = ambientGlowIntensity,
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Tách riêng lớp nền khí quyển: đọc trạng thái cuộn qua lambda, KHÔNG gây recompose toàn màn hình
+        WeatherBackgroundLayer(
+            viewModel = viewModel,
             weatherType = weatherType,
             isDay = isDay,
-            isScrolling = isScrolling,
-            isPowerSaveMode = isPowerSaveMode || atmospherePerformanceMode == AtmospherePerformanceMode.BATTERY_SAVER
+            isDarkTheme = isDarkTheme,
+            listState = listState
         )
-
-        // Living dynamic weather atmosphere effect (Sun rays, rain streaks, storm lightning, clouds, stars)
-        WeatherAtmosphereEffect(
-            type = weatherType,
-            isDay = isDay,
-            isScrolling = isScrolling,
-            isPowerSaveMode = isPowerSaveMode,
-            performanceMode = atmospherePerformanceMode
-        )
-
-        // Lớp phủ làm tối nền người dùng tùy chỉnh (Background Dimming Level)
-        if (bgDimmingLevel > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = bgDimmingLevel))
-            )
-        }
 
         Column(
             modifier = Modifier
@@ -189,163 +126,18 @@ fun WeatherScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Top App Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.app_logo),
-                    contentDescription = "Weather 24h Logo",
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
+            WeatherTopBar(
+                viewModel = viewModel,
+                onRequestGps = onRequestGps,
+                onOpenSearch = onOpenSearch,
+                onOpenSettings = onOpenSettings
+            )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Nút cập nhật thời tiết mới nhất (hiệu ứng xoay tròn mượt mà)
-                    val infiniteTransition = rememberInfiniteTransition(label = "RefreshInfinite")
-                    val refreshRotation by if (isRefreshing) {
-                        infiniteTransition.animateFloat(
-                            initialValue = 0f,
-                            targetValue = 360f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(900, easing = LinearEasing),
-                                repeatMode = RepeatMode.Restart
-                            ),
-                            label = "Spinning"
-                        )
-                    } else {
-                        animateFloatAsState(
-                            targetValue = 0f,
-                            animationSpec = spring(stiffness = Spring.StiffnessLow),
-                            label = "SpinReset"
-                        )
-                    }
+            UpdateMiniBanner(
+                viewModel = viewModel,
+                isDarkTheme = isDarkTheme
+            )
 
-                    IconButton(
-                        onClick = {
-                            if (viewModel.isCurrentCityGps()) {
-                                onRequestGps(true)
-                            } else {
-                                viewModel.refreshWeather(isPullRefresh = true)
-                            }
-                        },
-                        enabled = !isRefreshing
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Cập nhật thời tiết mới nhất",
-                            tint = Color.White,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .graphicsLayer(rotationZ = refreshRotation)
-                        )
-                    }
-
-                    IconButton(onClick = { showSearchDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Tìm kiếm",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    IconButton(onClick = { showSettingsDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Cài đặt",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
-
-            // Thông báo nhỏ khi có bản cập nhật mới (Floating Mini Update Banner)
-            AnimatedVisibility(
-                visible = newUpdateInfo != null,
-                enter = slideInVertically(initialOffsetY = { -it / 2 }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { -it / 2 }) + fadeOut()
-            ) {
-                newUpdateInfo?.let { info ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = (if (isDarkTheme) Color(0xFF0F172A) else Color(0xFF0284C7)).copy(alpha = 0.95f),
-                        border = BorderStroke(1.dp, (if (isDarkTheme) Color(0xFF38BDF8) else Color.White).copy(alpha = 0.45f)),
-                        shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { viewModel.openUpdateDialogFromBanner() }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(text = "🚀", fontSize = 16.sp)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = "Có bản cập nhật mới: v${info.latestVersionName}",
-                                        color = Color.White,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "Chạm để nâng cấp trải nghiệm",
-                                        color = Color.White.copy(alpha = 0.85f),
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = if (isDarkTheme) Color(0xFF38BDF8) else Color.White,
-                                    modifier = Modifier.clickable { viewModel.openUpdateDialogFromBanner() }
-                                ) {
-                                    Text(
-                                        text = "Cập nhật",
-                                        color = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFF0284C7),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(6.dp))
-
-                                IconButton(
-                                    onClick = { viewModel.dismissUpdateBanner() },
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Đóng thông báo",
-                                        tint = Color.White.copy(alpha = 0.85f),
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Main Content Area
             when (val state = uiState) {
                 is WeatherUiState.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -384,69 +176,17 @@ fun WeatherScreen(
                     val weather = state.weather
                     val severeAlerts = remember(weather) { SevereWeatherDetector.detectAlerts(weather) }
 
-                    // Cơ chế Pull-To-Refresh mượt mà và trực quan
-                    var pullOffset by remember { mutableFloatStateOf(0f) }
-                    val density = LocalDensity.current
-                    val pullThreshold = with(density) { 72.dp.toPx() }
-                    val maxPull = with(density) { 120.dp.toPx() }
-
-                    val nestedScrollConnection = remember {
-                        object : NestedScrollConnection {
-                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                                if (source == NestedScrollSource.Drag && pullOffset > 0f && available.y < 0f) {
-                                    val consumed = available.y.coerceAtLeast(-pullOffset)
-                                    pullOffset += consumed
-                                    return Offset(0f, consumed)
-                                }
-                                return Offset.Zero
-                            }
-
-                            override fun onPostScroll(
-                                consumed: Offset,
-                                available: Offset,
-                                source: NestedScrollSource
-                            ): Offset {
-                                if (source == NestedScrollSource.Drag && available.y > 0f) {
-                                    pullOffset = (pullOffset + available.y * 0.45f).coerceAtMost(maxPull)
-                                    return Offset(0f, available.y)
-                                }
-                                return Offset.Zero
-                            }
-
-                            override suspend fun onPreFling(available: Velocity): Velocity {
-                                if (pullOffset >= pullThreshold && !isRefreshing) {
-                                    if (viewModel.isCurrentCityGps()) {
-                                        onRequestGps(true)
-                                    } else {
-                                        viewModel.refreshWeather(isPullRefresh = true)
-                                    }
-                                }
-                                pullOffset = 0f
-                                return Velocity.Zero
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(nestedScrollConnection)
+                    PullRefreshContainer(
+                        viewModel = viewModel,
+                        isDarkTheme = isDarkTheme,
+                        onRequestGps = onRequestGps
                     ) {
-                        PullRefreshBadge(
-                            pullOffset = pullOffset,
-                            pullThreshold = pullThreshold,
-                            isRefreshing = isRefreshing,
-                            isDarkTheme = isDarkTheme,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
-
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            // 0. Thanh chuyển đổi nhanh Địa điểm Yêu thích & GPS
                             if (favoriteCities.isNotEmpty()) {
                                 item(key = "favorite_quick_bar", contentType = "quickbar") {
                                     FavoriteCitiesQuickBar(
@@ -454,53 +194,47 @@ fun WeatherScreen(
                                         isCurrentGps = weather.location.isCurrentLocation,
                                         favoriteCities = favoriteCities,
                                         favoriteSummaries = favoriteSummaries,
-                                        onSelectCity = { city -> viewModel.loadWeather(city) },
-                                        onSelectGps = { onRequestGps(false) },
-                                        onOpenSearch = { showSearchDialog = true }
+                                        onSelectCity = onSelectCity,
+                                        onSelectGps = onSelectGps,
+                                        onOpenSearch = onOpenSearch
                                     )
                                 }
                             }
 
-                            // 1. Current Weather Hero Card (With Favorite Star ⭐)
                             item(key = "current_weather_hero", contentType = "hero") {
                                 val isFav = remember(favoriteCities, weather.location.name) {
                                     favoriteCities.any { it.name.equals(weather.location.name, ignoreCase = true) }
                                 }
                                 CurrentWeatherCard(
                                     weather = weather,
-                                    onLocationClick = { showSearchDialog = true },
+                                    onLocationClick = onOpenSearch,
                                     isFavorite = isFav,
-                                    onToggleFavorite = { viewModel.toggleFavoriteCity(weather.location) },
+                                    onToggleFavorite = { onToggleFavorite(weather.location) },
                                     showLunarCalendar = isLunarCalendarEnabled,
-                                    onLunarClick = { showHeroLunarDialog = true }
+                                    onLunarClick = onOpenLunar
                                 )
                             }
 
-                            // 1b. Cảnh báo thời tiết nguy hiểm / cực đoan (Nếu có)
                             if (severeAlerts.isNotEmpty()) {
                                 item(key = "severe_weather_alerts", contentType = "alert") {
                                     SevereWeatherAlertCard(alerts = severeAlerts)
                                 }
                             }
 
-                            // 2. Hourly 24h Forecast Section
                             item(key = "hourly_forecast_section", contentType = "hourly") {
                                 HourlyForecastSection(hourlyList = weather.hourly24h)
                             }
 
-                            // 3. Bản đồ Radar Mưa & Mây động trực tiếp (RainViewer / Satellite)
                             item(key = "weather_radar_card", contentType = "radar") {
                                 WeatherRadarCard(weather = weather)
                             }
 
-                            // 4. Khối Âm lịch Việt Nam & Tiết khí chuẩn xác (được đưa lên sau Radar)
                             if (isLunarCalendarEnabled) {
                                 item(key = "vietnamese_lunar_card", contentType = "lunar") {
                                     VietnameseLunarCard(dailyForecasts = weather.daily7Days)
                                 }
                             }
 
-                            // 5. 7-Day Forecast Section (Đưa lên trên khối AI Stylist)
                             item(key = "daily_forecast_section", contentType = "daily") {
                                 DailyForecastSection(
                                     dailyList = weather.daily7Days,
@@ -508,192 +242,539 @@ fun WeatherScreen(
                                 )
                             }
 
-                            // 6. AI Smart Stylist Card
                             item(key = "outfit_stylist_card", contentType = "stylist") {
                                 OutfitStylistCard(
                                     outfit = state.outfit,
                                     isLoading = state.isOutfitLoading,
-                                    onRefresh = { viewModel.refreshOutfit() },
-                                    onConfigureApiKey = { showSettingsDialog = true }
+                                    onRefresh = onRefreshOutfit,
+                                    onConfigureApiKey = onOpenSettings
                                 )
                             }
 
-                            // 7. Chất lượng không khí & Bụi mịn PM2.5 / PM10 (AQI chuyên sâu)
                             item(key = "air_quality_card", contentType = "aqi") {
                                 AirQualityCard(weather = weather)
                             }
 
-                            // 7. Chỉ số Sức khỏe & Hoạt động Ngoài trời (Phơi đồ, Rửa xe, Nồm ẩm, v.v.)
                             item(key = "lifestyle_index_card", contentType = "lifestyle") {
                                 LifestyleIndexCard(weather = weather)
                             }
 
-                            // 8. Detailed Weather Metrics Grid
                             item(key = "weather_metrics_grid", contentType = "metrics") {
                                 WeatherMetricsGrid(weather = weather)
                             }
 
-                            // Footer Nguồn dữ liệu thời tiết (tối giản, sắc nét)
                             item(key = "weather_footer", contentType = "footer") {
-                                val cleanProvider = when {
-                                    weather.providerName.contains("Open-Meteo", ignoreCase = true) -> "Open-Meteo"
-                                    weather.providerName.contains("WeatherAPI", ignoreCase = true) -> "WeatherAPI.com"
-                                    weather.providerName.contains("Google", ignoreCase = true) -> "Google Weather"
-                                    else -> weather.providerName.substringBefore("(").trim()
-                                }
-                                val offlineTag = if (weather.isOffline) " • Ngoại tuyến" else ""
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 14.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "Nguồn: $cleanProvider$offlineTag",
-                                        color = if (isDarkTheme) Color.White.copy(alpha = 0.70f) else Color(0xFF1E293B),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                }
+                                WeatherFooter(
+                                    providerName = weather.providerName,
+                                    isOffline = weather.isOffline,
+                                    isDarkTheme = isDarkTheme
+                                )
                             }
-
                         }
                     }
                 }
             }
         }
 
-        // Dialogs
-        if (showSearchDialog) {
-            val currentCityName = (uiState as? WeatherUiState.Success)?.weather?.location?.name ?: ""
-            CitySearchDialog(
-                onDismiss = { showSearchDialog = false },
-                onSearch = { viewModel.searchCities(it) },
-                searchResults = searchResults,
-                isSearching = isSearching,
-                onSelectCity = { city ->
-                    viewModel.loadWeather(city)
+        // Các hộp thoại được tách riêng: chỉ collect 20+ StateFlow cài đặt/tìm kiếm KHI dialog đang mở
+        WeatherDialogsHost(
+            viewModel = viewModel,
+            uiState = uiState,
+            favoriteCities = favoriteCities,
+            favoriteSummaries = favoriteSummaries,
+            isLunarCalendarEnabled = isLunarCalendarEnabled,
+            showSearchDialog = showSearchDialog,
+            onDismissSearch = { showSearchDialog = false },
+            showSettingsDialog = showSettingsDialog,
+            onDismissSettings = { showSettingsDialog = false },
+            showHeroLunarDialog = showHeroLunarDialog,
+            onDismissHeroLunar = { showHeroLunarDialog = false },
+            onRequestGps = onRequestGps
+        )
+    }
+}
+
+@Composable
+private fun WeatherBackgroundLayer(
+    viewModel: WeatherViewModel,
+    weatherType: WeatherType,
+    isDay: Boolean,
+    isDarkTheme: Boolean,
+    listState: LazyListState
+) {
+    val context = LocalContext.current
+    val bgDimmingLevel by viewModel.bgDimmingLevel.collectAsStateWithLifecycle()
+    val ambientGlowStyle by viewModel.ambientGlowStyle.collectAsStateWithLifecycle()
+    val ambientGlowIntensity by viewModel.ambientGlowIntensity.collectAsStateWithLifecycle()
+    val atmospherePerformanceMode by viewModel.atmospherePerformanceMode.collectAsStateWithLifecycle()
+
+    val isLowEndDevice = remember(context) { DevicePerformanceHelper.isLowEndDevice(context) }
+    val powerManager = remember(context) { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
+    var isPowerSaveMode by remember { mutableStateOf(powerManager?.isPowerSaveMode == true) }
+
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                isPowerSaveMode = powerManager?.isPowerSaveMode == true
+            }
+        }
+        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        context.registerReceiver(receiver, filter)
+        onDispose {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    val animatedSkyGradient = rememberAnimatedSkyGradient(weatherType, isDay, isDarkTheme)
+    val isLightweight = isPowerSaveMode ||
+        atmospherePerformanceMode == AtmospherePerformanceMode.BATTERY_SAVER ||
+        (atmospherePerformanceMode == AtmospherePerformanceMode.BALANCED && isLowEndDevice)
+
+    val isScrollingProvider = remember(listState) { { listState.isScrollInProgress } }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(animatedSkyGradient)
+    ) {
+        AmbientGlowOverlay(
+            style = ambientGlowStyle,
+            intensity = ambientGlowIntensity,
+            weatherType = weatherType,
+            isDay = isDay,
+            isLightweight = isLightweight
+        )
+
+        WeatherAtmosphereEffect(
+            type = weatherType,
+            isDay = isDay,
+            isScrollingProvider = isScrollingProvider,
+            isPowerSaveMode = isPowerSaveMode,
+            isLowEndDevice = isLowEndDevice,
+            performanceMode = atmospherePerformanceMode
+        )
+
+        if (bgDimmingLevel > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = bgDimmingLevel))
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeatherTopBar(
+    viewModel: WeatherViewModel,
+    onRequestGps: (Boolean) -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.app_logo),
+            contentDescription = "Weather 24h Logo",
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+        )
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = {
+                    if (viewModel.isCurrentCityGps()) {
+                        onRequestGps(true)
+                    } else {
+                        viewModel.refreshWeather(isPullRefresh = true)
+                    }
                 },
-                onUseGps = {
-                    onRequestGps(false)
-                },
-                favoriteCities = favoriteCities,
-                currentCityName = currentCityName,
-                favoriteSummaries = favoriteSummaries,
-                onToggleFavorite = { city ->
-                    viewModel.toggleFavoriteCity(city)
+                enabled = !isRefreshing
+            ) {
+                if (isRefreshing) {
+                    val infiniteTransition = rememberInfiniteTransition(label = "RefreshSpin")
+                    val rotation by infiniteTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 360f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(900, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart
+                        ),
+                        label = "Spin"
+                    )
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Đang cập nhật thời tiết",
+                        tint = Color.White,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer { rotationZ = rotation }
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Cập nhật thời tiết mới nhất",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
-            )
+            }
+
+            IconButton(onClick = onOpenSearch) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Tìm kiếm",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Cài đặt",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
+    }
+}
 
-        if (showHeroLunarDialog) {
-            val forecasts = (uiState as? WeatherUiState.Success)?.weather?.daily7Days ?: emptyList()
-            com.weather24h.app.ui.components.LunarAlmanacFullScreenDialog(
-                initialDate = java.time.LocalDate.now(),
-                initialTab = com.weather24h.app.ui.components.LunarDialogTab.DETAIL,
-                dailyForecasts = forecasts,
-                onDismiss = { showHeroLunarDialog = false }
-            )
-        }
+@Composable
+private fun UpdateMiniBanner(
+    viewModel: WeatherViewModel,
+    isDarkTheme: Boolean
+) {
+    val newUpdateInfo by viewModel.newUpdateAvailableInfo.collectAsStateWithLifecycle()
 
-        if (showSettingsDialog) {
-            SettingsDialog(
-                currentThemeMode = themeMode,
-                currentWeatherProvider = weatherProvider,
-                customWeatherApiKey = customWeatherApiKey,
-                isUsingCustomWeatherApiKey = viewModel.isUsingCustomWeatherApiKey(),
-                hasEffectiveWeatherApiKey = viewModel.hasWeatherApiKey(),
-                customGoogleWeatherKey = customGoogleWeatherKey,
-                isUsingCustomGoogleWeatherKey = viewModel.isUsingCustomGoogleWeatherKey(),
-                hasEffectiveGoogleWeatherKey = viewModel.hasGoogleWeatherKey(),
-                initialCustomKey = viewModel.getCustomApiKey(),
-                isUsingCustomKey = viewModel.isUsingCustomKey(),
-                hasDefaultKey = viewModel.hasDefaultKey(),
-                currentAutoRefreshMinutes = autoRefreshMinutes,
-                defaultCity = defaultCity,
-                isStartWithGps = isStartWithGps,
-                isMorningNotif = isMorningNotif,
-                isSevereAlerts = isSevereAlerts,
-                periodicNotifHours = periodicNotifHours,
-                bgDimmingLevel = bgDimmingLevel,
-                cardOpacity = cardOpacity,
-                isLunarCalendarEnabled = isLunarCalendarEnabled,
-                isLunarFestivalNotifEnabled = isLunarFestivalNotifEnabled,
-                ambientGlowStyle = ambientGlowStyle,
-                ambientGlowIntensity = ambientGlowIntensity,
-                atmospherePerformanceMode = atmospherePerformanceMode,
-                widgetThemeMode = widgetThemeMode,
-                widgetOpacity = widgetOpacity,
-                widgetStyle = widgetStyle,
-                isWidgetAutoRefresh = isWidgetAutoRefresh,
-                forecastModel = forecastModel,
-                favoriteCities = favoriteCities,
-                onDismiss = { showSettingsDialog = false },
-                onSelectThemeMode = { viewModel.setThemeMode(it) },
-                onSelectWeatherProvider = { viewModel.setWeatherProvider(it) },
-                onSaveWeatherApiKey = { viewModel.saveWeatherApiKey(it) },
-                onClearWeatherApiKey = { viewModel.clearWeatherApiKey() },
-                onTestWeatherApiKey = { key, onResult ->
-                    viewModel.testWeatherApiKey(key, onResult)
-                },
-                onSaveGoogleWeatherKey = { viewModel.saveGoogleWeatherKey(it) },
-                onClearGoogleWeatherKey = { viewModel.clearGoogleWeatherKey() },
-                onTestGoogleWeatherKey = { key, onResult ->
-                    viewModel.testGoogleWeatherKey(key, onResult)
-                },
-                onSetBgDimmingLevel = { viewModel.setBgDimmingLevel(it) },
-                onSetCardOpacity = { viewModel.setCardOpacity(it) },
-                onToggleLunarCalendar = { viewModel.setLunarCalendarEnabled(it) },
-                onToggleLunarFestivalNotif = { viewModel.setLunarFestivalNotifEnabled(it) },
-                onSelectAmbientGlowStyle = { viewModel.setAmbientGlowStyle(it) },
-                onSetAmbientGlowIntensity = { viewModel.setAmbientGlowIntensity(it) },
-                onSelectAtmospherePerformanceMode = { viewModel.setAtmospherePerformanceMode(it) },
+    AnimatedVisibility(
+        visible = newUpdateInfo != null,
+        enter = slideInVertically(initialOffsetY = { -it / 2 }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { -it / 2 }) + fadeOut()
+    ) {
+        newUpdateInfo?.let { info ->
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = (if (isDarkTheme) Color(0xFF0F172A) else Color(0xFF0284C7)).copy(alpha = 0.95f),
+                border = BorderStroke(1.dp, (if (isDarkTheme) Color(0xFF38BDF8) else Color.White).copy(alpha = 0.45f)),
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { viewModel.openUpdateDialogFromBanner() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = "🚀", fontSize = 16.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = "Có bản cập nhật mới: v${info.latestVersionName}",
+                                color = Color.White,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Chạm để nâng cấp trải nghiệm",
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
 
-                onSelectWidgetThemeMode = { viewModel.setWidgetThemeMode(it) },
-                onSetWidgetOpacity = { viewModel.setWidgetOpacity(it) },
-                onSelectWidgetStyle = { viewModel.setWidgetStyle(it) },
-                onSetWidgetAutoRefresh = { viewModel.setWidgetAutoRefresh(it) },
-                onSelectForecastModel = { viewModel.setForecastModel(it) },
-                onSelectPeriodicNotifHours = { viewModel.setPeriodicNotifHours(it) },
-                onSendCurrentWeatherNotif = { viewModel.sendCurrentWeatherNotification() },
-                onSaveCustomKey = { key ->
-                    viewModel.saveCustomGeminiApiKey(key)
-                },
-                onClearCustomKey = {
-                    viewModel.clearCustomGeminiApiKey()
-                },
-                onSelectAutoRefreshInterval = { minutes ->
-                    viewModel.setAutoRefreshInterval(minutes)
-                },
-                onSetDefaultCity = { city ->
-                    viewModel.setDefaultCity(city)
-                },
-                onSetStartWithGps = { enabled ->
-                    viewModel.setStartWithGps(enabled)
-                },
-                onSetMorningNotif = { enabled ->
-                    viewModel.setMorningNotification(enabled)
-                },
-                onSetSevereAlerts = { enabled ->
-                    viewModel.setSevereAlerts(enabled)
-                },
-                onSendTestNotif = { isAlert ->
-                    viewModel.sendTestNotification(isAlert)
-                },
-                onClearCache = {
-                    viewModel.clearOfflineCache()
-                },
-                onRemoveFavorite = { city ->
-                    viewModel.toggleFavoriteCity(city)
-                },
-                onCheckForUpdates = {
-                    viewModel.checkForUpdates(silent = false)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isDarkTheme) Color(0xFF38BDF8) else Color.White,
+                            modifier = Modifier.clickable { viewModel.openUpdateDialogFromBanner() }
+                        ) {
+                            Text(
+                                text = "Cập nhật",
+                                color = if (isDarkTheme) Color(0xFF0F172A) else Color(0xFF0284C7),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(6.dp))
+
+                        IconButton(
+                            onClick = { viewModel.dismissUpdateBanner() },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Đóng thông báo",
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
                 }
-            )
+            }
         }
+    }
+}
 
-        // Hộp thoại tự động cập nhật ứng dụng (In-App Self-Update)
+@Composable
+private fun PullRefreshContainer(
+    viewModel: WeatherViewModel,
+    isDarkTheme: Boolean,
+    onRequestGps: (Boolean) -> Unit,
+    content: @Composable () -> Unit
+) {
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val pullOffsetState = remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val pullThreshold = with(density) { 72.dp.toPx() }
+    val maxPull = with(density) { 120.dp.toPx() }
+    val currentRefreshing by rememberUpdatedState(isRefreshing)
+    val currentOnRequestGps by rememberUpdatedState(onRequestGps)
+
+    val nestedScrollConnection = remember(viewModel, pullThreshold, maxPull) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val cur = pullOffsetState.floatValue
+                if (source == NestedScrollSource.Drag && cur > 0f && available.y < 0f) {
+                    val consumed = available.y.coerceAtLeast(-cur)
+                    pullOffsetState.floatValue = cur + consumed
+                    return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (source == NestedScrollSource.Drag && available.y > 0f) {
+                    pullOffsetState.floatValue = (pullOffsetState.floatValue + available.y * 0.45f).coerceAtMost(maxPull)
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pullOffsetState.floatValue >= pullThreshold && !currentRefreshing) {
+                    if (viewModel.isCurrentCityGps()) {
+                        currentOnRequestGps(true)
+                    } else {
+                        viewModel.refreshWeather(isPullRefresh = true)
+                    }
+                }
+                pullOffsetState.floatValue = 0f
+                return Velocity.Zero
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(nestedScrollConnection)
+    ) {
+        PullRefreshBadge(
+            pullOffsetProvider = { pullOffsetState.floatValue },
+            pullThreshold = pullThreshold,
+            isRefreshing = isRefreshing,
+            isDarkTheme = isDarkTheme,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+        content()
+    }
+}
+
+@Composable
+private fun WeatherFooter(
+    providerName: String,
+    isOffline: Boolean,
+    isDarkTheme: Boolean
+) {
+    val footerText = remember(providerName, isOffline) {
+        val cleanProvider = when {
+            providerName.contains("Open-Meteo", ignoreCase = true) -> "Open-Meteo"
+            providerName.contains("WeatherAPI", ignoreCase = true) -> "WeatherAPI.com"
+            providerName.contains("Google", ignoreCase = true) -> "Google Weather"
+            else -> providerName.substringBefore("(").trim()
+        }
+        val offlineTag = if (isOffline) " • Ngoại tuyến" else ""
+        "Nguồn: $cleanProvider$offlineTag"
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = footerText,
+            color = if (isDarkTheme) Color.White.copy(alpha = 0.70f) else Color(0xFF1E293B),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun WeatherDialogsHost(
+    viewModel: WeatherViewModel,
+    uiState: WeatherUiState,
+    favoriteCities: List<CityLocation>,
+    favoriteSummaries: Map<String, com.weather24h.app.data.model.CityWeatherSummary>,
+    isLunarCalendarEnabled: Boolean,
+    showSearchDialog: Boolean,
+    onDismissSearch: () -> Unit,
+    showSettingsDialog: Boolean,
+    onDismissSettings: () -> Unit,
+    showHeroLunarDialog: Boolean,
+    onDismissHeroLunar: () -> Unit,
+    onRequestGps: (Boolean) -> Unit
+) {
+    if (showSearchDialog) {
+        val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
+        val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
+        val currentCityName = (uiState as? WeatherUiState.Success)?.weather?.location?.name ?: ""
+        CitySearchDialog(
+            onDismiss = onDismissSearch,
+            onSearch = { viewModel.searchCities(it) },
+            searchResults = searchResults,
+            isSearching = isSearching,
+            onSelectCity = { city -> viewModel.loadWeather(city) },
+            onUseGps = { onRequestGps(false) },
+            favoriteCities = favoriteCities,
+            currentCityName = currentCityName,
+            favoriteSummaries = favoriteSummaries,
+            onToggleFavorite = { city -> viewModel.toggleFavoriteCity(city) }
+        )
+    }
+
+    if (showHeroLunarDialog) {
+        val forecasts = (uiState as? WeatherUiState.Success)?.weather?.daily7Days ?: emptyList()
+        LunarAlmanacFullScreenDialog(
+            initialDate = java.time.LocalDate.now(),
+            initialTab = LunarDialogTab.DETAIL,
+            dailyForecasts = forecasts,
+            onDismiss = onDismissHeroLunar
+        )
+    }
+
+    if (showSettingsDialog) {
+        val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+        val autoRefreshMinutes by viewModel.autoRefreshMinutes.collectAsStateWithLifecycle()
+        val defaultCity by viewModel.defaultCity.collectAsStateWithLifecycle()
+        val isStartWithGps by viewModel.isStartWithGps.collectAsStateWithLifecycle()
+        val isMorningNotif by viewModel.isMorningNotif.collectAsStateWithLifecycle()
+        val isSevereAlerts by viewModel.isSevereAlerts.collectAsStateWithLifecycle()
+        val periodicNotifHours by viewModel.periodicNotifHours.collectAsStateWithLifecycle()
+        val bgDimmingLevel by viewModel.bgDimmingLevel.collectAsStateWithLifecycle()
+        val cardOpacity by viewModel.cardOpacity.collectAsStateWithLifecycle()
+        val isLunarFestivalNotifEnabled by viewModel.isLunarFestivalNotifEnabled.collectAsStateWithLifecycle()
+        val ambientGlowStyle by viewModel.ambientGlowStyle.collectAsStateWithLifecycle()
+        val ambientGlowIntensity by viewModel.ambientGlowIntensity.collectAsStateWithLifecycle()
+        val atmospherePerformanceMode by viewModel.atmospherePerformanceMode.collectAsStateWithLifecycle()
+        val widgetThemeMode by viewModel.widgetThemeMode.collectAsStateWithLifecycle()
+        val widgetOpacity by viewModel.widgetOpacity.collectAsStateWithLifecycle()
+        val widgetStyle by viewModel.widgetStyle.collectAsStateWithLifecycle()
+        val isWidgetAutoRefresh by viewModel.isWidgetAutoRefresh.collectAsStateWithLifecycle()
+        val forecastModel by viewModel.forecastModel.collectAsStateWithLifecycle()
+        val weatherProvider by viewModel.weatherProvider.collectAsStateWithLifecycle()
+        val customWeatherApiKey by viewModel.customWeatherApiKey.collectAsStateWithLifecycle()
+        val customGoogleWeatherKey by viewModel.customGoogleWeatherKey.collectAsStateWithLifecycle()
+
+        SettingsDialog(
+            currentThemeMode = themeMode,
+            currentWeatherProvider = weatherProvider,
+            customWeatherApiKey = customWeatherApiKey,
+            isUsingCustomWeatherApiKey = viewModel.isUsingCustomWeatherApiKey(),
+            hasEffectiveWeatherApiKey = viewModel.hasWeatherApiKey(),
+            customGoogleWeatherKey = customGoogleWeatherKey,
+            isUsingCustomGoogleWeatherKey = viewModel.isUsingCustomGoogleWeatherKey(),
+            hasEffectiveGoogleWeatherKey = viewModel.hasGoogleWeatherKey(),
+            initialCustomKey = viewModel.getCustomApiKey(),
+            isUsingCustomKey = viewModel.isUsingCustomKey(),
+            hasDefaultKey = viewModel.hasDefaultKey(),
+            currentAutoRefreshMinutes = autoRefreshMinutes,
+            defaultCity = defaultCity,
+            isStartWithGps = isStartWithGps,
+            isMorningNotif = isMorningNotif,
+            isSevereAlerts = isSevereAlerts,
+            periodicNotifHours = periodicNotifHours,
+            bgDimmingLevel = bgDimmingLevel,
+            cardOpacity = cardOpacity,
+            isLunarCalendarEnabled = isLunarCalendarEnabled,
+            isLunarFestivalNotifEnabled = isLunarFestivalNotifEnabled,
+            ambientGlowStyle = ambientGlowStyle,
+            ambientGlowIntensity = ambientGlowIntensity,
+            atmospherePerformanceMode = atmospherePerformanceMode,
+            widgetThemeMode = widgetThemeMode,
+            widgetOpacity = widgetOpacity,
+            widgetStyle = widgetStyle,
+            isWidgetAutoRefresh = isWidgetAutoRefresh,
+            forecastModel = forecastModel,
+            favoriteCities = favoriteCities,
+            onDismiss = onDismissSettings,
+            onSelectThemeMode = { viewModel.setThemeMode(it) },
+            onSelectWeatherProvider = { viewModel.setWeatherProvider(it) },
+            onSaveWeatherApiKey = { viewModel.saveWeatherApiKey(it) },
+            onClearWeatherApiKey = { viewModel.clearWeatherApiKey() },
+            onTestWeatherApiKey = { key, onResult -> viewModel.testWeatherApiKey(key, onResult) },
+            onSaveGoogleWeatherKey = { viewModel.saveGoogleWeatherKey(it) },
+            onClearGoogleWeatherKey = { viewModel.clearGoogleWeatherKey() },
+            onTestGoogleWeatherKey = { key, onResult -> viewModel.testGoogleWeatherKey(key, onResult) },
+            onSetBgDimmingLevel = { viewModel.setBgDimmingLevel(it) },
+            onSetCardOpacity = { viewModel.setCardOpacity(it) },
+            onToggleLunarCalendar = { viewModel.setLunarCalendarEnabled(it) },
+            onToggleLunarFestivalNotif = { viewModel.setLunarFestivalNotifEnabled(it) },
+            onSelectAmbientGlowStyle = { viewModel.setAmbientGlowStyle(it) },
+            onSetAmbientGlowIntensity = { viewModel.setAmbientGlowIntensity(it) },
+            onSelectAtmospherePerformanceMode = { viewModel.setAtmospherePerformanceMode(it) },
+            onSelectWidgetThemeMode = { viewModel.setWidgetThemeMode(it) },
+            onSetWidgetOpacity = { viewModel.setWidgetOpacity(it) },
+            onSelectWidgetStyle = { viewModel.setWidgetStyle(it) },
+            onSetWidgetAutoRefresh = { viewModel.setWidgetAutoRefresh(it) },
+            onSelectForecastModel = { viewModel.setForecastModel(it) },
+            onSelectPeriodicNotifHours = { viewModel.setPeriodicNotifHours(it) },
+            onSendCurrentWeatherNotif = { viewModel.sendCurrentWeatherNotification() },
+            onSaveCustomKey = { key -> viewModel.saveCustomGeminiApiKey(key) },
+            onClearCustomKey = { viewModel.clearCustomGeminiApiKey() },
+            onSelectAutoRefreshInterval = { minutes -> viewModel.setAutoRefreshInterval(minutes) },
+            onSetDefaultCity = { city -> viewModel.setDefaultCity(city) },
+            onSetStartWithGps = { enabled -> viewModel.setStartWithGps(enabled) },
+            onSetMorningNotif = { enabled -> viewModel.setMorningNotification(enabled) },
+            onSetSevereAlerts = { enabled -> viewModel.setSevereAlerts(enabled) },
+            onSendTestNotif = { isAlert -> viewModel.sendTestNotification(isAlert) },
+            onClearCache = { viewModel.clearOfflineCache() },
+            onRemoveFavorite = { city -> viewModel.toggleFavoriteCity(city) },
+            onCheckForUpdates = { viewModel.checkForUpdates(silent = false) }
+        )
+    }
+
+    val updateState by viewModel.updateUiState.collectAsStateWithLifecycle()
+    if (updateState !is UpdateUiState.Idle) {
         AppUpdateDialog(
             state = updateState,
             onDismiss = { viewModel.dismissUpdateDialog() },
@@ -706,18 +787,19 @@ fun WeatherScreen(
 
 @Composable
 private fun PullRefreshBadge(
-    pullOffset: Float,
+    pullOffsetProvider: () -> Float,
     pullThreshold: Float,
     isRefreshing: Boolean,
     isDarkTheme: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val pullOffset = pullOffsetProvider()
     val showPullIndicator = pullOffset > 10f || isRefreshing
     val pullProgress = (pullOffset / pullThreshold).coerceIn(0f, 1f)
 
     val indicatorAlpha by animateFloatAsState(
         targetValue = if (showPullIndicator) 1f else 0f,
-        animationSpec = tween(200),
+        animationSpec = tween(180),
         label = "PullAlpha"
     )
 
@@ -729,11 +811,11 @@ private fun PullRefreshBadge(
                 0.5.dp,
                 if (isDarkTheme) Color.White.copy(alpha = 0.12f) else Color(0xFF0F172A).copy(alpha = 0.08f)
             ),
-            shadowElevation = 6.dp,
+            shadowElevation = 4.dp,
             modifier = modifier
                 .zIndex(10f)
                 .padding(top = 8.dp)
-                .graphicsLayer(alpha = indicatorAlpha)
+                .graphicsLayer { alpha = indicatorAlpha }
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -759,7 +841,7 @@ private fun PullRefreshBadge(
                         tint = if (isDarkTheme) Color(0xFF38BDF8) else Color(0xFF0284C7),
                         modifier = Modifier
                             .size(15.dp)
-                            .graphicsLayer(rotationZ = pullProgress * 180f)
+                            .graphicsLayer { rotationZ = pullProgress * 180f }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

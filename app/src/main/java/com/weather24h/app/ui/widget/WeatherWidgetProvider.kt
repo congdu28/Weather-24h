@@ -476,7 +476,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val prefs = context.getSharedPreferences("weather24h_prefs", Context.MODE_PRIVATE)
                 if (prefs.getInt("cached_weather_schema", 0) != 3) return null
                 val json = prefs.getString("cached_weather_json", null) ?: return null
-                Gson().fromJson(json, WeatherData::class.java)
+                com.weather24h.app.util.SharedClients.gson.fromJson(json, WeatherData::class.java)
             } catch (e: Exception) {
                 null
             }
