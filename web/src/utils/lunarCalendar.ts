@@ -100,7 +100,7 @@ export const HOUR_RANGES = [
 export function lunarMonthName(month: number): string {
   switch (month) {
     case 1: return "Tháng Giêng";
-    case 11: return "Tháng Một";
+    case 11: return "Tháng 11";
     case 12: return "Tháng Chạp";
     default: return `Tháng ${month}`;
   }

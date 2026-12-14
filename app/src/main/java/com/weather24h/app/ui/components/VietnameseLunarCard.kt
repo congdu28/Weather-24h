@@ -1,6 +1,7 @@
 package com.weather24h.app.ui.components
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -14,6 +15,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,20 +88,30 @@ fun VietnameseLunarCard(
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE) }
     var birthYear by remember { mutableIntStateOf(prefs.getInt(PREF_BIRTH_YEAR, 0)) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
+            if (key == PREF_BIRTH_YEAR) {
+                birthYear = sp.getInt(PREF_BIRTH_YEAR, 0)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val profile = remember(birthYear) { if (birthYear in 1900..2100) LunarAlmanac.getPersonalProfile(birthYear) else null }
 
     val isDark = LocalIsDarkTheme.current
     val contentColor = LocalContentTextColor.current
     val subtextColor = LocalSubtextColor.current
 
-    var selectedLocalDate by remember { mutableStateOf(LocalDate.now()) }
+    val today = LocalDate.now()
+    var selectedLocalDate by remember { mutableStateOf(today) }
     var activeDialogTab by remember { mutableStateOf<LunarDialogTab?>(null) }
 
     val almanac = remember(selectedLocalDate) { LunarAlmanac.getDayAlmanac(selectedLocalDate) }
     val lunar = almanac.lunar
     val personalMatch = remember(profile, almanac) { profile?.let { LunarAlmanac.matchPersonalDay(it, almanac) } }
 
-    val isToday = remember(selectedLocalDate) { selectedLocalDate == LocalDate.now() }
+    val isToday = selectedLocalDate == today
     val (moonEventText, moonEventDays) = remember(lunar.day, lunar.monthLength) {
         VietnameseLunarCalendar.getNextMoonEventCountdown(lunar)
     }
@@ -391,7 +404,7 @@ fun VietnameseLunarCard(
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                val nowHour = remember { LocalTime.now().hour }
+                val nowHour = LocalTime.now().hour
                 val hoangDaoHours = remember(almanac) { almanac.hours.filter { it.isHoangDao } }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -705,26 +718,45 @@ fun LunarAlmanacFullScreenDialog(
                                 Icons.Default.Person,
                                 null,
                                 tint = if (isDark) Color(0xFFFFD166) else Color(0xFFB45309),
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = profile?.let {
-                                    "Tuổi ${it.canChi} (${it.birthYear}) • ${it.element.emoji} ${it.napAm} (${it.yinYangLabel})"
-                                } ?: "Chạm để chọn Năm sinh — Xem xung hợp Can Chi, Ngũ Hành",
-                                color = if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E),
-                                fontSize = 11.8.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Spacer(modifier = Modifier.width(7.dp))
+                            if (profile != null) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Tuổi ${profile.canChi} (${profile.birthYear})",
+                                        color = if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${profile.element.emoji} ${profile.napAm} • ${profile.yinYangLabel}",
+                                        color = if (isDark) Color(0xFFFDE68A).copy(alpha = 0.85f) else Color(0xFF92400E).copy(alpha = 0.85f),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "Chạm để chọn Năm sinh — Xem xung hợp Can Chi, Ngũ Hành",
+                                    color = if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E),
+                                    fontSize = 11.8.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = Color(0xFFFFB703).copy(alpha = 0.22f)
                         ) {
                             Text(
-                                text = if (profile != null) "Đổi tuổi (${profile.birthYear})" else "Chọn tuổi ›",
+                                text = if (profile != null) "Đổi tuổi" else "Chọn tuổi ›",
                                 color = if (isDark) Color(0xFFFFD166) else Color(0xFFB45309),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -957,7 +989,7 @@ private fun DayDetailTabContent(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "${lunar.monthName} (${if (lunar.isFullMonth) "Đủ" else "Thiếu"})",
+                            text = "Tháng ${lunar.month}${if (lunar.isLeapMonth) " Nhuận" else ""} (${if (lunar.isFullMonth) "Đủ" else "Thiếu"})",
                             color = subtextColor,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -973,7 +1005,7 @@ private fun DayDetailTabContent(
                             fontSize = 12.sp
                         )
                         Text(
-                            text = "Tháng ${lunar.monthCanChi}",
+                            text = "Tháng ${lunar.monthCanChi}${if (lunar.isLeapMonth) " (Nhuận)" else ""}",
                             color = subtextColor,
                             fontSize = 12.sp
                         )
@@ -1212,8 +1244,9 @@ private fun DayDetailTabContent(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
-                val isToday = selectedDate == LocalDate.now()
-                val nowHour = remember { LocalTime.now().hour }
+                val today = LocalDate.now()
+                val isToday = selectedDate == today
+                val nowHour = LocalTime.now().hour
 
                 almanac.hours.forEach { h ->
                     val isNow = isToday && h.containsHour(nowHour)
@@ -1237,12 +1270,18 @@ private fun DayDetailTabContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "Giờ ${h.chi} (${h.range})${if (h.isBest) " ★" else ""}",
-                                color = contentColor,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Giờ ${h.chi} (${h.range})${if (h.isBest) " ★" else ""}",
+                                    color = contentColor,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (isNow) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    SmallPill(text = "Hiện tại", color = Color(0xFFFFB703))
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 SmallPill(
                                     text = if (h.isHoangDao) "Hoàng đạo" else "Hắc đạo",
@@ -1362,13 +1401,20 @@ private fun DayDetailTabContent(
 private fun WeatherPairingBanner(forecast: DailyForecast, almanac: DayAlmanac, isDark: Boolean) {
     val cond = forecast.condition
     val rainProb = forecast.precipitationProbability
-    val niceWeather = (cond.type == WeatherType.CLEAR || cond.type == WeatherType.PARTLY_CLOUDY || cond.type == WeatherType.CLOUDY) && rainProb < 45
+    val hasProb = rainProb in 0..100
+    val niceWeather = (cond.type == WeatherType.CLEAR || cond.type == WeatherType.PARTLY_CLOUDY || cond.type == WeatherType.CLOUDY) && (!hasProb || rainProb < 45)
     val advice = when {
         almanac.level.stars >= 4 && niceWeather -> "Ngày tốt + thời tiết đẹp, rất thuận lợi cho việc ngoài trời & xuất hành!"
-        almanac.level.stars >= 4 && !niceWeather -> "Ngày tốt về lịch âm nhưng khả năng mưa ${rainProb}%, nên chuẩn bị phương án che chắn."
+        almanac.level.stars >= 4 && !niceWeather -> if (hasProb) {
+            "Ngày tốt về lịch âm nhưng khả năng mưa ${rainProb}%, nên chuẩn bị phương án che chắn."
+        } else {
+            "Ngày tốt về lịch âm nhưng có khả năng mưa, nên chuẩn bị phương án che chắn."
+        }
         almanac.level.stars <= 2 && niceWeather -> "Trời đẹp nhưng ngày lịch âm kém thuận, chỉ nên dạo chơi hoặc làm việc nhẹ."
-        else -> "Kết hợp xem thêm dự báo mưa (${rainProb}%) khi lên kế hoạch trong ngày."
+        hasProb -> "Kết hợp xem thêm dự báo mưa (${rainProb}%) khi lên kế hoạch trong ngày."
+        else -> "Kết hợp xem thêm diễn biến thời tiết khi lên kế hoạch trong ngày."
     }
+    val probSuffix = if (hasProb) " (Mưa ${rainProb}%)" else ""
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = Color(0xFF38BDF8).copy(alpha = 0.12f),
@@ -1377,7 +1423,7 @@ private fun WeatherPairingBanner(forecast: DailyForecast, almanac: DayAlmanac, i
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Text(
-                text = "🌦️ Thời tiết dự báo: ${cond.description} • ${forecast.minTemp.roundToInt()}°–${forecast.maxTemp.roundToInt()}°C (Mưa ${rainProb}%)",
+                text = "🌦️ Thời tiết dự báo: ${cond.description} • ${forecast.minTemp.roundToInt()}°–${forecast.maxTemp.roundToInt()}°C$probSuffix",
                 color = if (isDark) Color(0xFF7DD3FC) else Color(0xFF0369A1),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -1471,6 +1517,9 @@ private fun MonthCalendarTabContent(
     val subtextColor = LocalSubtextColor.current
 
     var currentYearMonth by remember { mutableStateOf(YearMonth.of(selectedDate.year, selectedDate.monthValue)) }
+    LaunchedEffect(selectedDate) {
+        currentYearMonth = YearMonth.of(selectedDate.year, selectedDate.monthValue)
+    }
     val daysInMonth = remember(currentYearMonth) {
         VietnameseLunarCalendar.getMonthDays(currentYearMonth.year, currentYearMonth.monthValue)
     }
@@ -1590,7 +1639,7 @@ private fun MonthCalendarTabContent(
                                             fontWeight = if (isSelected || isTodayItem) FontWeight.Bold else FontWeight.Medium
                                         )
                                         Text(
-                                            text = if (lDay == 1) "1/${dayInfo.lunarDate.month}" else "$lDay",
+                                            text = if (lDay == 1) "1/${dayInfo.lunarDate.month}${if (dayInfo.lunarDate.isLeapMonth) "N" else ""}" else "$lDay",
                                             color = when {
                                                 lDay == 15 -> if (isDark) Color(0xFFFFD166) else Color(0xFFB45309)
                                                 lDay == 1 || isFest -> if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
@@ -1692,76 +1741,78 @@ private fun GoodDayFinderTabContent(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Surface(shape = RoundedCornerShape(18.dp), color = cardBg, border = BorderStroke(0.5.dp, cardBorder), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text("Chọn công việc cần xem ngày:", color = contentColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AlmanacActivity.values().forEach { act ->
-                        val active = act == selectedActivity
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) Color(0xFFFFB703).copy(alpha = 0.25f) else Color.Transparent,
-                            border = BorderStroke(if (active) 1.dp else 0.5.dp, if (active) Color(0xFFFFB703) else cardBorder),
-                            modifier = Modifier.clickable { selectedActivity = act }
-                        ) {
-                            Text(
-                                text = "${act.emoji} ${act.label}",
-                                color = if (active) (if (isDark) Color(0xFFFFD166) else Color(0xFFB45309)) else contentColor,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                            )
+        item(key = "good_day_filter") {
+            Surface(shape = RoundedCornerShape(18.dp), color = cardBg, border = BorderStroke(0.5.dp, cardBorder), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("Chọn công việc cần xem ngày:", color = contentColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AlmanacActivity.values().forEach { act ->
+                            val active = act == selectedActivity
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (active) Color(0xFFFFB703).copy(alpha = 0.25f) else Color.Transparent,
+                                border = BorderStroke(if (active) 1.dp else 0.5.dp, if (active) Color(0xFFFFB703) else cardBorder),
+                                modifier = Modifier.clickable { selectedActivity = act }
+                            ) {
+                                Text(
+                                    text = "${act.emoji} ${act.label}",
+                                    color = if (active) (if (isDark) Color(0xFFFFD166) else Color(0xFFB45309)) else contentColor,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                )
+                            }
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Khoảng thời gian tìm kiếm:", color = contentColor, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    listOf(14 to "2 tuần", 30 to "1 tháng", 60 to "2 tháng", 90 to "3 tháng").forEach { (d, label) ->
-                        val active = rangeDays == d
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) Color(0xFF38BDF8) else Color.Transparent,
-                            border = BorderStroke(0.5.dp, if (active) Color(0xFF38BDF8) else cardBorder),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { rangeDays = d }
-                        ) {
-                            Text(
-                                text = label,
-                                color = if (active) Color.White else subtextColor,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp)
-                            )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Khoảng thời gian tìm kiếm:", color = contentColor, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        listOf(14 to "2 tuần", 30 to "1 tháng", 60 to "2 tháng", 90 to "3 tháng").forEach { (d, label) ->
+                            val active = rangeDays == d
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (active) Color(0xFF38BDF8) else Color.Transparent,
+                                border = BorderStroke(0.5.dp, if (active) Color(0xFF38BDF8) else cardBorder),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { rangeDays = d }
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) Color.White else subtextColor,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        Text(
-            text = "Tìm thấy ${results.size} ngày tốt cho \"${selectedActivity.label}\"${if (profile != null) " (đã lọc ngày xung tuổi ${profile.canChi})" else ""}:",
-            color = subtextColor,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
+        item(key = "good_day_count") {
+            Text(
+                text = "Tìm thấy ${results.size} ngày tốt cho \"${selectedActivity.label}\"${if (profile != null) " (đã lọc ngày xung tuổi ${profile.canChi})" else ""}:",
+                color = subtextColor,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
 
-        results.forEach { item ->
+        items(items = results, key = { it.almanac.date.toEpochDay() }) { item ->
             val a = item.almanac
             val f = forecastMap[a.date.toString()]
             Surface(
@@ -1820,8 +1871,9 @@ private fun GoodDayFinderTabContent(
                     )
                     if (f != null) {
                         Spacer(modifier = Modifier.height(4.dp))
+                        val rainSuffix = if (f.precipitationProbability in 0..100) ", mưa ${f.precipitationProbability}%" else ""
                         Text(
-                            text = "🌦️ Dự báo: ${f.condition.description}, ${f.minTemp.roundToInt()}°–${f.maxTemp.roundToInt()}°C, mưa ${f.precipitationProbability}%",
+                            text = "🌦️ Dự báo: ${f.condition.description}, ${f.minTemp.roundToInt()}°–${f.maxTemp.roundToInt()}°C$rainSuffix",
                             color = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1859,34 +1911,34 @@ private fun UpcomingEventsTabContent(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-        ) {
-            Text("Sự kiện & lễ Tết trong 12 tháng tới (${events.size}):", color = subtextColor, fontSize = 12.sp)
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (showMoonPhases) Color(0xFFFFB703).copy(alpha = 0.2f) else Color.Transparent,
-                border = BorderStroke(0.5.dp, if (showMoonPhases) Color(0xFFFFB703) else cardBorder),
-                modifier = Modifier.clickable { showMoonPhases = !showMoonPhases }
+        item(key = "events_header") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
             ) {
-                Text(
-                    text = if (showMoonPhases) "Ẩn Rằm/Mùng 1" else "+ Hiện Rằm/Mùng 1",
-                    color = if (showMoonPhases) Color(0xFFFFB703) else subtextColor,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                Text("Sự kiện & lễ Tết trong 12 tháng tới (${events.size}):", color = subtextColor, fontSize = 12.sp)
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (showMoonPhases) Color(0xFFFFB703).copy(alpha = 0.2f) else Color.Transparent,
+                    border = BorderStroke(0.5.dp, if (showMoonPhases) Color(0xFFFFB703) else cardBorder),
+                    modifier = Modifier.clickable { showMoonPhases = !showMoonPhases }
+                ) {
+                    Text(
+                        text = if (showMoonPhases) "Ẩn Rằm/Mùng 1" else "+ Hiện Rằm/Mùng 1",
+                        color = if (showMoonPhases) Color(0xFFFFB703) else subtextColor,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
 
-        events.forEach { item ->
+        items(items = events, key = { "${it.date.toEpochDay()}_${it.event.name}" }) { item ->
             Surface(
                 shape = RoundedCornerShape(15.dp),
                 color = cardBg,
@@ -1949,6 +2001,16 @@ private fun DateConverterTabContent(
     var yInput by remember { mutableStateOf(initialDate.year.toString()) }
     var isLeapInput by remember { mutableStateOf(false) }
 
+    val leapMonthOfYear = remember(yInput) {
+        yInput.toIntOrNull()?.takeIf { it in 1900..2100 }?.let { VietnameseLunarCalendar.getLeapMonth(it) } ?: 0
+    }
+    val canHaveLeapMonth = !solarToLunarMode && leapMonthOfYear > 0 && mInput.toIntOrNull() == leapMonthOfYear
+    LaunchedEffect(canHaveLeapMonth) {
+        if (!canHaveLeapMonth && isLeapInput) {
+            isLeapInput = false
+        }
+    }
+
     val resolvedSolarDate: LocalDate? = remember(solarToLunarMode, dInput, mInput, yInput, isLeapInput) {
         val d = dInput.toIntOrNull() ?: return@remember null
         val m = mInput.toIntOrNull() ?: return@remember null
@@ -1977,7 +2039,28 @@ private fun DateConverterTabContent(
                             shape = RoundedCornerShape(10.dp),
                             color = if (active) Color(0xFF38BDF8) else Color.Transparent,
                             border = BorderStroke(0.5.dp, if (active) Color(0xFF38BDF8) else cardBorder),
-                            modifier = Modifier.weight(1f).clickable { solarToLunarMode = mode }
+                            modifier = Modifier.weight(1f).clickable {
+                                if (solarToLunarMode != mode) {
+                                    val currentResolved = resolvedSolarDate
+                                    if (currentResolved != null) {
+                                        if (!mode) {
+                                            val curLunar = VietnameseLunarCalendar.getLunarDate(currentResolved)
+                                            dInput = curLunar.day.toString()
+                                            mInput = curLunar.month.toString()
+                                            yInput = curLunar.year.toString()
+                                            isLeapInput = curLunar.isLeapMonth
+                                        } else {
+                                            dInput = currentResolved.dayOfMonth.toString()
+                                            mInput = currentResolved.monthValue.toString()
+                                            yInput = currentResolved.year.toString()
+                                            isLeapInput = false
+                                        }
+                                    } else {
+                                        isLeapInput = false
+                                    }
+                                    solarToLunarMode = mode
+                                }
+                            }
                         ) {
                             Text(
                                 text = label,
@@ -2020,9 +2103,27 @@ private fun DateConverterTabContent(
                 }
 
                 if (!solarToLunarMode) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                        Checkbox(checked = isLeapInput, onCheckedChange = { isLeapInput = it })
-                        Text("Tháng nhuận Âm lịch", color = contentColor, fontSize = 12.5.sp)
+                    val yearVal = yInput.toIntOrNull()
+                    if (yearVal != null && yearVal in 1900..2100) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (leapMonthOfYear > 0) "ℹ️ Năm $yearVal ÂL có tháng $leapMonthOfYear nhuận."
+                            else "ℹ️ Năm $yearVal ÂL không có tháng nhuận.",
+                            color = subtextColor,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        Checkbox(
+                            checked = isLeapInput,
+                            enabled = canHaveLeapMonth,
+                            onCheckedChange = { isLeapInput = it }
+                        )
+                        Text(
+                            text = "Tháng nhuận Âm lịch",
+                            color = if (canHaveLeapMonth) contentColor else subtextColor.copy(alpha = 0.55f),
+                            fontSize = 12.5.sp
+                        )
                     }
                 }
             }
@@ -2063,7 +2164,11 @@ private fun DateConverterTabContent(
         } else {
             Surface(shape = RoundedCornerShape(16.dp), color = cardBg, border = BorderStroke(0.5.dp, cardBorder), modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Ngày vừa nhập không hợp lệ hoặc tháng Âm lịch không có ngày 30 / không nhuận trong năm đó.",
+                    text = if (solarToLunarMode) {
+                        "Ngày Dương lịch vừa nhập không hợp lệ (ví dụ sai số ngày trong tháng hoặc năm ngoài khoảng 1900–2100)."
+                    } else {
+                        "Ngày Âm lịch vừa nhập không tồn tại (tháng thiếu không có ngày 30, không phải tháng nhuận, hoặc năm ngoài 1900–2100)."
+                    },
                     color = Color(0xFFF87171),
                     fontSize = 12.5.sp,
                     modifier = Modifier.padding(16.dp)

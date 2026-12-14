@@ -393,7 +393,7 @@ class LunarMonthWidgetProvider : AppWidgetProvider() {
                 paint.color = goldAccent
                 val subParts = mutableListOf<String>()
                 if (config.showHeaderCanChi) {
-                    subParts.add("ÂL: Tháng ${midMonthInfo.month} (${midMonthInfo.monthCanChi})")
+                    subParts.add("ÂL: Tháng ${midMonthInfo.month}${if (midMonthInfo.isLeapMonth) " (N)" else ""} (${midMonthInfo.monthCanChi})")
                 }
                 if (config.showWeatherAndLocation && weather != null) {
                     subParts.add("${weather.current.temperature.roundToInt()}°C $wardLocationName")
@@ -491,7 +491,7 @@ class LunarMonthWidgetProvider : AppWidgetProvider() {
 
                 // Số ngày Âm lịch bên dưới (To hơn, dễ đọc hơn)
                 val isSpecialLunar = info.day == 1 || info.day == 15
-                val lunarText = if (info.day == 1) "1/${info.month}" else info.day.toString()
+                val lunarText = if (info.day == 1) "1/${info.month}${if (info.isLeapMonth) "N" else ""}" else info.day.toString()
                 paint.typeface = Typeface.create(
                     Typeface.DEFAULT,
                     if (isSpecialLunar || isToday) Typeface.BOLD else Typeface.NORMAL
@@ -542,7 +542,7 @@ class LunarMonthWidgetProvider : AppWidgetProvider() {
                 paint.textSize = 11.8f * scale * fontMult
                 paint.color = goldAccent
                 canvas.drawText(
-                    "${todayLunar.day}/${todayLunar.month}",
+                    "${todayLunar.day}/${todayLunar.month}${if (todayLunar.isLeapMonth) "N" else ""}",
                     badgeRect.centerX(),
                     badgeRect.centerY() - 1.5f * scale,
                     paint

@@ -58,11 +58,11 @@ val encodedUpdateAcceptHeader = encodeSecretForBuildConfig(
 
 val appVersionName: String = (project.findProperty("versionName") as? String)
     ?: System.getenv("APP_VERSION_NAME")
-    ?: "1.0.64"
+    ?: "1.0.65"
 
 val appVersionCode: Int = (project.findProperty("versionCode") as? String)?.toIntOrNull()
     ?: (System.getenv("APP_VERSION_CODE")?.toIntOrNull())
-    ?: 164
+    ?: 165
 
 android {
     namespace = "com.weather24h.app"

@@ -198,7 +198,8 @@ fun CurrentWeatherCard(
 
             // Khung Âm lịch Việt Nam cỡ lớn hơn, cho phép bấm vào xem chi tiết Lịch Vạn Niên
             if (showLunarCalendar) {
-                val todayAlmanac = remember { LunarAlmanac.getDayAlmanac(LocalDate.now()) }
+                val today = LocalDate.now()
+                val todayAlmanac = remember(today) { LunarAlmanac.getDayAlmanac(today) }
                 val todayLunar = todayAlmanac.lunar
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(

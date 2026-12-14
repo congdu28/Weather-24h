@@ -2,7 +2,6 @@ package com.weather24h.app.util
 
 import androidx.compose.runtime.Immutable
 import java.time.LocalDate
-import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -122,19 +121,12 @@ object VietnameseLunarCalendar {
 
     fun lunarMonthName(month: Int): String = when (month) {
         1 -> "Tháng Giêng"
-        11 -> "Tháng Một"
+        11 -> "Tháng 11"
         12 -> "Tháng Chạp"
         else -> "Tháng $month"
     }
 
-    fun getTodayLunar(): LunarDate {
-        val cal = Calendar.getInstance()
-        return getLunarDate(
-            cal.get(Calendar.DAY_OF_MONTH),
-            cal.get(Calendar.MONTH) + 1,
-            cal.get(Calendar.YEAR)
-        )
-    }
+    fun getTodayLunar(): LunarDate = getLunarDate(LocalDate.now())
 
     fun getLunarDate(date: LocalDate): LunarDate = getLunarDate(date.dayOfMonth, date.monthValue, date.year)
 

@@ -185,4 +185,70 @@ class VietnameseLunarCalendarTest {
         assertNotNull(eventMidAutumn)
         assertTrue(eventMidAutumn!!.first.contains("Trung Thu"))
     }
+
+    @Test
+    fun testLunarMonth11DisplayNotAmbiguous() {
+        // 14/12/2026 Dương lịch = 06/11/2026 Âm lịch (Tháng 11 Đủ, Canh Tý, ngày Nhâm Tuất, năm Bính Ngọ)
+        val lunar = VietnameseLunarCalendar.getLunarDate(14, 12, 2026)
+        assertEquals(6, lunar.day)
+        assertEquals(11, lunar.month)
+        assertEquals(2026, lunar.year)
+        assertEquals("Tháng 11", lunar.monthName)
+        assertFalse(lunar.monthName.contains("Một"))
+        assertEquals("Nhâm Tuất", lunar.dayCanChi)
+        assertEquals("Canh Tý", lunar.monthCanChi)
+        assertEquals("Bính Ngọ", lunar.yearCanChi)
+        assertTrue(lunar.isFullMonth)
+    }
+
+    @Test
+    fun testCanClashSymmetryAndExactPairs() {
+        val expectedPairs = setOf(0 to 6, 6 to 0, 1 to 7, 7 to 1, 2 to 8, 8 to 2, 3 to 9, 9 to 3)
+        for (a in 0 until 10) {
+            for (b in 0 until 10) {
+                val expected = (a to b) in expectedPairs
+                assertEquals("isCanClash($a, $b) mismatch", expected, LunarAlmanac.isCanClash(a, b))
+            }
+        }
+    }
+
+    @Test
+    fun testBreakPairsComplete() {
+        val expectedPairs = setOf(
+            0 to 9, 9 to 0,
+            3 to 6, 6 to 3,
+            1 to 4, 4 to 1,
+            7 to 10, 10 to 7,
+            2 to 11, 11 to 2,
+            5 to 8, 8 to 5
+        )
+        for (a in 0 until 12) {
+            for (b in 0 until 12) {
+                assertEquals("isBreak($a, $b) mismatch", (a to b) in expectedPairs, LunarAlmanac.isBreak(a, b))
+            }
+        }
+        // Dần (2) - Hợi (11) vừa Lục Hợp vừa Lục Phá: không trừ điểm Lục Phá, chỉ ghi chú nhẹ
+        val profileDan = LunarAlmanac.getPersonalProfile(1998) // Mậu Dần (chi=2)
+        val hoiDate = LocalDate.of(2026, 12, 15) // Quý Hợi (chi=11)
+        val almanac = LunarAlmanac.getDayAlmanac(hoiDate)
+        assertEquals(11, (almanac.lunar.julianDay + 1) % 12)
+        val match = LunarAlmanac.matchPersonalDay(profileDan, almanac)
+        assertTrue(match.notes.any { it.contains("Hợp trung hữu phá") })
+        assertTrue(match.notes.any { it.contains("lục hợp") })
+    }
+
+    @Test
+    fun testThienHySeasonal() {
+        // Tháng Giêng (Xuân) -> Tuất (chi=10): 17/02/2026 là 1/1 ÂL năm Bính Ngọ, ngày Bính Tuất (08/02/2026 là trước Tết -> kiểm tra ngày 22/02/2026)
+        // Kiểm tra trực tiếp 4 mùa qua các ngày có Chi tương ứng:
+        // Tháng 11 ÂL (Đông): 06/11/2026 ÂL (14/12/2026) là Nhâm Tuất (chi=10) -> KHÔNG có Thiên Hỷ;
+        // 03/11/2026 ÂL (11/12/2026) là Kỷ Mùi (chi=7) -> CÓ Thiên Hỷ
+        val dongMui = LunarAlmanac.getDayAlmanac(LocalDate.of(2026, 12, 11))
+        assertEquals(11, dongMui.lunar.month)
+        assertTrue(dongMui.goodStars.any { it.name == "Thiên Hỷ" })
+
+        val dongTuat = LunarAlmanac.getDayAlmanac(LocalDate.of(2026, 12, 14))
+        assertEquals(11, dongTuat.lunar.month)
+        assertFalse(dongTuat.goodStars.any { it.name == "Thiên Hỷ" })
+    }
 }

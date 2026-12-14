@@ -325,7 +325,8 @@ object WeatherNotificationHelper {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(com.weather24h.app.ui.widget.LunarMonthWidgetProvider.EXTRA_OPEN_LUNAR_ALMANAC, true)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -365,7 +366,8 @@ object WeatherNotificationHelper {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(com.weather24h.app.ui.widget.LunarMonthWidgetProvider.EXTRA_OPEN_LUNAR_ALMANAC, true)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,

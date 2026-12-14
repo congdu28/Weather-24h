@@ -301,7 +301,7 @@ export function isCanHarmony(a: number, b: number): boolean {
 }
 
 export function isCanClash(a: number, b: number): boolean {
-  return a % 2 === b % 2 && (((a + 6) % 10 === b) || ((b + 6) % 10 === a)) && (a % 5 !== 2);
+  return (a >= 0 && a <= 3 && b === a + 6) || (b >= 0 && b <= 3 && a === b + 6);
 }
 
 export function elementGenerates(source: FiveElement, target: FiveElement): boolean {

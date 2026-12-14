@@ -148,15 +148,19 @@ data class DayAlmanac(
         }
     }
 
-    val goodActivities: List<AlmanacActivity>
-        get() = AlmanacActivity.values().filter { verdictOf(it) == ActivityVerdict.GOOD }
+    val goodActivities: List<AlmanacActivity> by lazy(LazyThreadSafetyMode.NONE) {
+        AlmanacActivity.values().filter { verdictOf(it) == ActivityVerdict.GOOD }
             .sortedByDescending { activityPoints[it] ?: 0 }
+    }
 
-    val badActivities: List<AlmanacActivity>
-        get() = AlmanacActivity.values().filter { verdictOf(it) == ActivityVerdict.BAD }
+    val badActivities: List<AlmanacActivity> by lazy(LazyThreadSafetyMode.NONE) {
+        AlmanacActivity.values().filter { verdictOf(it) == ActivityVerdict.BAD }
             .sortedBy { activityPoints[it] ?: 0 }
+    }
 
-    val bestHours: List<HourInfo> get() = hours.filter { it.isBest }
+    val bestHours: List<HourInfo> by lazy(LazyThreadSafetyMode.NONE) {
+        hours.filter { it.isBest }
+    }
 
     val clashAgesText: String
         get() {
@@ -408,7 +412,7 @@ object LunarAlmanac {
 
     /** Thiên Can Tương Xung (Giáp-Canh, Ất-Tân, Bính-Nhâm, Đinh-Quý) */
     fun isCanClash(a: Int, b: Int): Boolean =
-        (a % 2 == b % 2) && (((a + 6) % 10 == b) || ((b + 6) % 10 == a)) && (a % 5 != 2)
+        (a in 0..3 && b == a + 6) || (b in 0..3 && a == b + 6)
 
     // ------------------------------------------------------------------
     // HƯỚNG XUẤT HÀNH
@@ -478,14 +482,21 @@ object LunarAlmanac {
 
     private val PUNISH_GROUPS = listOf(setOf(0, 3), setOf(2, 5, 8), setOf(1, 10, 7))
     private val SELF_PUNISH = setOf(4, 6, 9, 11)
-    private val BREAK_PAIRS = setOf(0 to 9, 9 to 0, 3 to 6, 6 to 3, 1 to 4, 4 to 1, 7 to 10, 10 to 7)
+    private val BREAK_PAIRS = setOf(
+        0 to 9, 9 to 0,
+        3 to 6, 6 to 3,
+        1 to 4, 4 to 1,
+        7 to 10, 10 to 7,
+        2 to 11, 11 to 2,
+        5 to 8, 8 to 5
+    )
 
     fun isPunish(a: Int, b: Int): Boolean {
         if (a == b) return a in SELF_PUNISH
         return PUNISH_GROUPS.any { a in it && b in it }
     }
 
-    /** Lục Phá Địa Chi (Tý-Dậu, Mão-Ngọ, Sửu-Thìn, Mùi-Tuất) */
+    /** Lục Phá Địa Chi (Tý-Dậu, Mão-Ngọ, Sửu-Thìn, Mùi-Tuất, Dần-Hợi, Tỵ-Thân) */
     fun isBreak(a: Int, b: Int): Boolean = (a to b) in BREAK_PAIRS
 
     // ------------------------------------------------------------------
@@ -525,7 +536,8 @@ object LunarAlmanac {
         if (NGUYET_DUC[mIdx % 4] == CAN[canIdx]) {
             good.add(SpecialDay("Nguyệt Đức", true, "Cát tinh, trăm việc đều tốt, đặc biệt cầu phúc, xây dựng.", AlmanacActivity.values().toSet(), 6))
         }
-        if ((mIdx + 10) % 12 == chiIdx) { // Thiên Hỷ = Chi tháng + 8 (tháng Giêng: Tuất)
+        val thienHyChi = ((mIdx / 3) * 3 + 10) % 12 // Xuân(T1-3): Tuất, Hạ(T4-6): Sửu, Thu(T7-9): Thìn, Đông(T10-12): Mùi
+        if (thienHyChi == chiIdx) {
             good.add(SpecialDay("Thiên Hỷ", true, "Sao vui mừng, tốt cho cưới hỏi, khai trương, giao dịch.",
                 setOf(AlmanacActivity.WEDDING, AlmanacActivity.OPENING, AlmanacActivity.CONTRACT), 4))
         }
@@ -732,8 +744,12 @@ object LunarAlmanac {
             notes.add("⚠️ Địa chi tương hình: Ngày ${CHI[dayChi]} phạm hình với tuổi ${CHI[userChi]}")
         }
         if (isBreak(userChi, dayChi)) {
-            points -= 1
-            notes.add("⚠️ Địa chi tương phá: Ngày ${CHI[dayChi]} lục phá với tuổi ${CHI[userChi]}")
+            if (!isSixHarmony(userChi, dayChi)) {
+                points -= 1
+                notes.add("⚠️ Địa chi tương phá: Ngày ${CHI[dayChi]} lục phá với tuổi ${CHI[userChi]}")
+            } else {
+                notes.add("ℹ️ Hợp trung hữu phá: ${CHI[dayChi]} – ${CHI[userChi]} chủ đạo là Lục Hợp nhưng có tương phá nhẹ, nên cẩn trọng chi tiết nhỏ")
+            }
         }
 
         // 2. Quan hệ Thiên Can (Ngũ Hợp, Tương Xung, Tương Sinh / Tương Khắc)

@@ -425,7 +425,9 @@ fun DayForecastDetailDialog(
                     }
 
                     // Khối Âm lịch Việt Nam của ngày được chọn
-                    val lunar = com.weather24h.app.util.VietnameseLunarCalendar.getLunarDateFromIso(day.dateString)
+                    val lunar = remember(day.dateString) {
+                        com.weather24h.app.util.VietnameseLunarCalendar.getLunarDateFromIso(day.dateString)
+                    }
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = cardBg,
